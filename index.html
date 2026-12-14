@@ -210,12 +210,41 @@
   #res-judging{margin:12px 0;}
   #judge-track{height:14px; background:var(--track); border-radius:7px; overflow:hidden;}
   #judge-bar{height:14px; width:0; background:var(--mizu);}
-  #res-reason{margin:12px 0; padding:10px 14px; border:2px solid var(--daidai);
+  /* けっかの画面＝よこに2つ。ひだり＝かち・まけと ボタン／みぎ＝ふりかえり（2026-12-14） */
+  #res-left{float:left; width:290px;}
+  #res-left .res-btns button{display:block; width:100%; margin:0 0 10px;}
+  #res-reason{float:left; width:690px; margin:4px 0 0 14px; padding:10px 12px;
+              border:2px solid var(--daidai);
               background:var(--daidai-bg); border-radius:12px; color:var(--ink);}
-  #res-mini{width:232px; line-height:0; background:var(--ryokuao);
-            border:3px solid var(--ryokuao-dark); border-radius:4px; margin:6px 0;}
-  .mc{display:inline-block; width:27px; height:27px; border:1px solid var(--ryokuao-dark);
+  #res-reason.plain{width:auto; max-width:690px;}
+  #rv-boardcol{float:left; width:332px;}
+  #rv-side{margin-left:344px;}
+  #res-mini{width:332px; line-height:0; background:var(--ryokuao);
+            border:3px solid var(--ryokuao-dark); border-radius:4px; margin:2px 0 4px;}
+  #res-mini.tap .mc{cursor:pointer;}
+  .mc{display:inline-block; width:40.75px; height:40.75px; border:1px solid var(--ryokuao-dark);
       position:relative; vertical-align:top;}
+  .mc.press{background:var(--press);}
+  .mc.flip{background:var(--daidai-bg);}
+  .mc.flip:before{content:''; position:absolute; left:3px; top:3px; right:3px; bottom:3px;
+      border:3px solid var(--daidai); border-radius:50%; z-index:1;}
+  .mc.best{background:var(--ao);}
+  .mc.reply{background:var(--murasaki);}
+  .mc.turn:after{-webkit-animation:turn 0.45s ease-out; animation:turn 0.45s ease-out;}
+  @-webkit-keyframes turn{from{-webkit-transform:scaleX(0.05);} to{-webkit-transform:scaleX(1);}}
+  @keyframes turn{from{transform:scaleX(0.05);} to{transform:scaleX(1);}}
+  #rv-step{font-size:17px; color:var(--ink-soft); margin:2px 0;}
+  #rv-say{font-size:20px; font-weight:bold; min-height:2.2em; line-height:1.45;}
+  #rv-nav button{min-height:48px; padding:8px 16px; margin:0 8px 8px 0; font-size:18px;}
+  #rv-acts button{min-height:48px; padding:8px 12px; margin:0 8px 8px 0; font-size:17px;}
+  #rv-acts button.sub{background:var(--nashi);}
+  #res-reason .help{margin:2px 0; clear:none;}   /* .help の clear で 右の らんが 盤の下へ 落ちないように */
+  #res-left .res-head{font-size:24px; line-height:1.4;}
+  /* 石の上の しるし＝石と おなじ色だと 見えない（2026-12-14 撮影で発見） */
+  .mc.b .bang{color:var(--shiro);}
+  .mc.w .bang{color:var(--kuro);}
+  #res-why{line-height:1.45;}
+  #res-next{line-height:1.45;}
   .mc.b:after,.mc.w:after{
     content:''; position:absolute; left:14%; top:14%; width:72%; height:72%; border-radius:50%;
   }
@@ -223,12 +252,11 @@
   .mc.w:after{background:var(--shiro);}
   .mc.mark{background:var(--daidai);}
   .mc.taken{background:var(--murasaki);}
-  .bang{position:absolute; left:0; top:0; width:100%; height:100%; line-height:25px;
-        text-align:center; font-size:17px; font-weight:bold; color:var(--on-accent); z-index:2;}
-  #res-why{font-size:21px; font-weight:bold;}
-  #res-next{font-size:19px;}
+  .bang{position:absolute; left:0; top:0; width:100%; height:100%; line-height:38px;
+        text-align:center; font-size:22px; font-weight:bold; color:var(--on-accent); z-index:2;}
+  #res-why{font-size:19px; font-weight:bold;}
+  #res-next{font-size:18px;}
   #res-unlock{font-size:22px; font-weight:bold; color:var(--ao); margin:10px 0;}
-  #res-again{margin-right:12px;}
 
   /* ---- かみふぶき ---- */
   #confetti{position:fixed; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:40;}
@@ -312,6 +340,7 @@
 
 <!-- ③ けっか -->
 <div id="scr-result" class="screen" style="display:none;">
+ <div id="res-left">
   <div id="res-head" class="res-head"></div>
   <div id="res-counts"></div>
   <p id="res-praise"></p>
@@ -319,20 +348,35 @@
     <p id="judge-text"></p>
     <div id="judge-track"><div id="judge-bar"></div></div>
   </div>
-  <div id="res-reason" style="display:none;">
-    <p id="res-reason-title" class="help"></p>
+  <div id="res-unlock"></div>
+  <p id="res-saveng" class="saveng"></p>
+  <div class="res-btns">
+    <button id="res-again"></button>
+    <button id="res-back" class="sub"></button>
+  </div>
+ </div>
+ <!-- ふりかえり＝おく まえ → いしが かえる → あいての て を 1だんずつ。
+      そのあと ほかの マスで ためせる（2026-12-14 しげ指示） -->
+ <div id="res-reason" style="display:none;">
+  <div id="rv-boardcol">
     <div id="res-mini"></div>
-    <p id="res-mini-note" class="help"></p>
+    <p id="res-mini-note" class="help small"></p>
+  </div>
+  <div id="rv-side">
+    <p id="res-reason-title" class="help"></p>
     <p id="res-why"></p>
+    <p id="rv-step"></p>
+    <p id="rv-say"></p>
+    <div id="rv-nav">
+      <button id="rv-prev" class="sub"></button><button id="rv-next"></button>
+    </div>
+    <div id="rv-acts">
+      <button id="rv-mine" class="sub"></button><button id="rv-try"></button><button id="rv-answer"></button>
+    </div>
     <p id="res-next-title" class="help"></p>
     <p id="res-next"></p>
   </div>
-  <div id="res-unlock"></div>
-  <p id="res-saveng" class="saveng"></p>
-  <p>
-    <button id="res-again"></button>
-    <button id="res-back" class="sub"></button>
-  </p>
+ </div>
 </div>
 
 <!-- いろを えらぶ まど -->
@@ -1226,47 +1270,57 @@ var OKB = {};
     noCorner: {
       key: 'noCorner', name: 'かどを とらなかった',
       why: 'ここに おいた。でも かどが とれたよ',
-      next: 'つぎは かどが とれるとき とろう'
+      next: 'おく まえに、4つの かどを ぜんぶ みよう'
     },
     nextToCorner: {
       key: 'nextToCorner', name: 'かどの となり（とられた）',
       why: 'ここに おいて、かどを とられた',
-      next: 'つぎは かどの となりは あけておこう'
+      next: 'かどが あいている ときは、となりより ほかを さがそう'
     },
     /* あきかどの となりに打ったが、そのあと相手がかどを取らなかった場合。
        「とられた」と言うと事実とちがう（6歳にうその理由を教える）ので文を分ける。 */
     nextToCornerSafe: {
       key: 'nextToCornerSafe', name: 'かどの となり',
       why: 'ここは あいている かどの となり',
-      next: 'つぎは かどの となりは あけておこう'
+      next: 'かどが あいている ときは、となりより ほかを さがそう'
     },
     gaveCorner: {
       key: 'gaveCorner', name: 'かどを わたした',
       why: 'この てで あいてに かどを あげた',
-      next: 'つぎは かどを わたさない てを さがそう'
+      next: 'おく まえに、ひっくりかえる いしから かどまで ゆびで たどろう'
     },
     lostMobility: {
       key: 'lostMobility', name: 'おける ばしょが なくなった',
       why: 'この あと おける ところが へった',
-      next: 'つぎは おける ばしょを のこそう'
+      next: 'おく まえに、つぎに おける ところが のこるか みよう'
     },
     tookTooMany: {
       key: 'tookTooMany', name: 'たくさん とりすぎ',
       why: 'ここで たくさん とりすぎた',
-      next: 'さいしょは すこしだけ とろう'
+      next: 'さいしょは、ひっくりかえる いしが すくない ところに おこう'
     },
     endCount: {
       key: 'endCount', name: 'さいごの かぞえ',
       why: 'さいごの ところで そんを した',
-      next: 'さいごは ゆっくり かぞえよう'
+      next: 'さいごは、おく まえに ひっくりかえる かずを かぞえよう'
     },
     none: {
       key: 'none', name: '',
       why: 'ここは そんを した',
-      next: 'つぎは べつの ところも みてみよう'
+      next: 'ほかの ところに おいたら どう なるか、ためして みよう'
     }
   };
   OKB.TYPES = TYPES;
+
+  /* どこに おいても かどを あげてしまう ばめん（2026-12-14 しげ指示・外部の見立て）。
+     「かどを わたさない てを さがそう」は この ばめんでは できない＝子に できない ことを
+     いわない。かどの型（nextToCorner・nextToCornerSafe・gaveCorner）で、
+     置ける手が ぜんぶ「あいた かどの となり」か「あいてが かどに おけるように なる」とき、
+     この文に おきかえる。型の名前（記録）は かえない。 */
+  OKB.FORCED_TEXT = {
+    why: 'どこに おいても かどを あげちゃう ばめん だった',
+    next: 'そんな ときは、どの かどなら あげても いいか くらべよう'
+  };
 
   OKB.NO_BLUNDER_TEXT = 'あいてが つよかった。もういっかい やろう';
 
@@ -1395,8 +1449,9 @@ var OKB = {};
       OK.resetNodes();
       try {
         if (this.stage === 0) {
-          this.pend.best = isEnd ? OK.bestMoveEnd(b, p).value
-                                 : OK.bestMoveMid(b, p, JUDGE_DEPTH).value;
+          ri = isEnd ? OK.bestMoveEnd(b, p) : OK.bestMoveMid(b, p, JUDGE_DEPTH);
+          this.pend.best = ri.value;
+          this.pend.bestSq = ri.move;   /* ふりかえりで「ここが よかった」を見せるため */
         } else if (this.stage === 1) {
           /* まず「しきい値ぶん損をしているか」だけを安く調べ、
              損をしている手だけ、値そのものを出し直す（重い読みを減らすため） */
@@ -1438,6 +1493,7 @@ var OKB = {};
       phase = isEnd ? 'end' : 'mid';
       best = this.pend.best;
       played = this.pend.played;
+      var bestSq = this.pend.bestSq;
       this.stage = 0;
       this.pend = null;
       loss = best - played;
@@ -1446,7 +1502,9 @@ var OKB = {};
           ply: this.mi, sq: sq, loss: loss, phase: phase,
           /* しきい値で割った値＝中盤と終盤の損を同じものさしで比べるため */
           ratio: loss / (phase === 'end' ? END_LOSS_MIN : MID_LOSS_MIN),
-          legalCount: legal.length, flips: OK.countFlips(b, sq, p)
+          legalCount: legal.length, flips: OK.countFlips(b, sq, p),
+          /* ここから下は ふりかえり の絵に使うだけ＝悪手の えらび方には使わない */
+          bestSq: bestSq, best: best, played: played
         });
       }
     }
@@ -1475,6 +1533,9 @@ var OKB = {};
     worst.type = nameType(worst, this.boards, this.turns, this.moves, this.childColor);
     worst.boardBefore = this.boards[worst.ply];
     worst.oppCorner = cornerTakenAfter(this.moves, worst.ply, this.childColor);
+    worst.reply = replyAfter(this.moves, worst.ply, this.childColor);
+    worst.forced = isCornerType(worst.type.key)
+      && cornerForced(worst.boardBefore, this.childColor);
     return { blunders: blunders, worst: worst };
   };
 
@@ -1499,6 +1560,41 @@ var OKB = {};
     }
     return -1;
   }
+
+  /* その手の すぐ あとの 相手の手（パスや 終局なら -1） */
+  function replyAfter(moves, ply, childColor) {
+    var m = moves[ply + 1];
+    if (m && m.player !== childColor) { return m.sq; }
+    return -1;
+  }
+
+  function isCornerType(key) {
+    return key === 'nextToCorner' || key === 'nextToCornerSafe' || key === 'gaveCorner';
+  }
+
+  /* その手が「かどの 型」の あぶない手か＝あいた かどの となり、
+     または 打ったあと 相手の 打てる かどが ふえる */
+  function cornerRisky(b0, p, sq) {
+    var c = NEXT_TO_CORNER[sq], b1, before, after;
+    if (c !== undefined && b0[c] === OK.EMPTY) { return true; }
+    before = cornerMovesFor(b0, OK.other(p)).length;
+    b1 = OK.copyBoard(b0);
+    OK.applyMove(b1, sq, p);
+    after = cornerMovesFor(b1, OK.other(p)).length;
+    return after > before;
+  }
+
+  /* 置ける手が ぜんぶ あぶない＝どこに おいても かどを あげる ばめん */
+  function cornerForced(b0, p) {
+    var legal = OK.legalMoves(b0, p), i;
+    if (legal.length === 0) { return false; }
+    for (i = 0; i < legal.length; i++) {
+      if (!cornerRisky(b0, p, legal[i])) { return false; }
+    }
+    return true;
+  }
+  OKB.cornerForced = cornerForced;
+  OKB.cornerRisky = cornerRisky;
 
   function nameType(bl, boards, turns, moves, childColor) {
     var b0 = boards[bl.ply], p = childColor, opp = OK.other(p), sq = bl.sq;
@@ -1563,14 +1659,62 @@ var OKB = {};
       hasReason: true,
       type: w.type.key,
       typeName: w.type.name,
-      why: w.type.why,
-      next: w.type.next,
+      why: w.forced ? OKB.FORCED_TEXT.why : w.type.why,
+      next: w.forced ? OKB.FORCED_TEXT.next : w.type.next,
+      forced: !!w.forced,
+      bestSq: w.bestSq,
+      best: w.best,
+      played: w.played,
+      reply: w.reply,
       sq: w.sq,
       loss: w.loss,
       phase: w.phase,
       board: w.boardBefore,
       oppCorner: w.oppCorner
     };
+  };
+
+  /* ================= ふりかえりの「ためして みる」（2026-12-14 しげ指示） =================
+     子が べつの マスに おいたら どう なったかを、採点と おなじ 読み・おなじ ものさしで出す。
+     1回の読みで ①その手の よさ ②あいての いちばん よい かえし手 の2つが出る
+     （あいての最善手さがし の値を 裏返すと、その手の値と おなじ＝窓を ひろく とるため）。
+     読む局面の数は 採点の1手ぶんと おなじ上限＝実機で 約1秒まで。上限に当たったら null。
+     もどり値＝ { value, reply（-1＝あいては パス）, phase:'mid'|'end', flips:[…] } か null */
+  OKB.tryMove = function (board, p, sq) {
+    var b0 = OK.copyBoard(board), b1, opp = OK.other(p), isEnd, r, out = null, flips;
+    if (OK.countFlips(b0, sq, p) <= 0) { return null; }
+    isEnd = (64 - OK.discCount(b0)) <= JUDGE_END_EMPTIES;
+    b1 = OK.copyBoard(b0);
+    flips = OK.applyMove(b1, sq, p);
+    OK.setMidTerminalAsEval(true);
+    OK.setBudget(isEnd ? END_MOVE_BUDGET : MID_MOVE_BUDGET);
+    OK.resetNodes();
+    try {
+      if (OK.legalMoves(b1, opp).length === 0) {
+        out = { value: isEnd ? OK.valueOfMoveEnd(b0, p, sq)
+                             : OK.valueOfMoveMid(b0, p, sq, JUDGE_DEPTH), reply: -1 };
+      } else {
+        r = isEnd ? OK.bestMoveEnd(b1, opp) : OK.bestMoveMid(b1, opp, JUDGE_DEPTH - 1);
+        out = { value: -r.value, reply: r.move };
+      }
+    } catch (e) {
+      if (e !== OK.BUDGET_STOP) { OK.clearBudget(); OK.setMidTerminalAsEval(false); throw e; }
+      out = null;
+    }
+    OK.clearBudget();
+    OK.setMidTerminalAsEval(false);
+    if (out) { out.phase = isEnd ? 'end' : 'mid'; out.flips = flips; }
+    return out;
+  };
+
+  /* ためした手を くらべる＝ 'best'（いちばん よい手と ほぼ おなじ）／
+     'better'（さっきの手より よい）／'other'（それ いがい）。
+     「ほぼ おなじ」は 悪手の しきい値の 内がわ＝採点と おなじ ものさし */
+  OKB.compareTry = function (tried, best, played, phase) {
+    var thr = (phase === 'end') ? END_LOSS_MIN : MID_LOSS_MIN;
+    if (best - tried < thr) { return 'best'; }
+    if (tried > played) { return 'better'; }
+    return 'other';
   };
 })();
 
@@ -1956,6 +2100,42 @@ var OKT = {};
     miniNote: '！＝きみが おいた ところ',
     miniNoteTaken: '！＝きみが おいた ところ　✕＝あいてに とられた かど',
     nextTitle: 'つぎは こうしよう',
+    /* ふりかえり（2026-12-14 しげ指示＝外部の見立て3点）。
+       ①なぜ そう なったかを 3だんで 見せる（おく まえ→いしが かえる→あいての て）
+       ②つぎに なにを みるかを やりかたで いう（next の文は blunder.js）
+       ③その てに もどって ほかの マスで ためせる。こたえは 1かい ためしてから（K21） */
+    rv: {
+      step1: '1　おく まえ',
+      step2: '2　おいた あと',
+      step3: '3　あいての て',
+      mine1: 'きみは ！の ところに おいたよ',
+      flipped: 'こ ひっくりかえった',            /* 数の あとに つづける */
+      cornerOpen: '✕の かどに あいてが おけるように なった',
+      replyCorner: 'あいてが ✕の かどを とった',
+      reply: 'あいては ✕に おいた',
+      replyPass: 'あいては おける ところが なくて パス',
+      replyNone: 'ここで おしまい',
+      prev: 'まえ',
+      next: 'つぎ',
+      mine: 'きみの て',
+      tryBtn: 'ほかに おいて みる',
+      answer: 'いちばん いい ところ',
+      tryAsk: 'どこに おいたら よかったかな？ ばんに おいて みよう',
+      tryAskForced: 'どの かどなら あげても いいかな？ ばんに おいて みよう',
+      tryNo: 'ここには おけないよ。はさめる ところを さがそう',
+      tryThinking: 'しらべて いるよ…',
+      tryPut: '◎に おいて みたよ',
+      tryMine: 'それは さっき おいた ところ。ほかも ためそう',
+      tryOk: 'ためして みつけたね。ここなら そんが すくない',
+      tryBetter: 'さっきより よく なった。もっと いい ところも あるよ',
+      tryOther: 'くらべて みたね。ほかの ところも ためそう',
+      tryHard: 'むずかしくて しらべきれなかった。ほかも ためそう',
+      answerSay: '◎が いちばん いい ところ だった',
+      noteMine: '！＝きみが おいた ところ　○＝ひっくりかえった いし',
+      noteReply: '✕＝あいての て',
+      noteTry: '◎＝ためした ところ　○＝ひっくりかえった いし',
+      noteBest: '◎＝いちばん いい ところ　○＝ひっくりかえった いし'
+    },
     /* 2026-09-22 しげ裁定＝スタンプが増えた知らせは出さない（承認の文で足りる）。
        使っていない stampGot を消した */
     /* やり方の承認＝行動の事実を1つだけ。人格のことばは使わない（設計書4.5章） */
@@ -2034,7 +2214,8 @@ var OKT = {};
       noCorner: 'どこに置けば角が取れたか、一緒に探してみてください',
       nextToCorner: '角の隣に置くとどうなるか、聞いてみてください',
       nextToCornerSafe: '角の隣は危ない、と一緒に確かめてください',
-      gaveCorner: '相手に角を渡さない手を、一緒に探してみてください',
+      /* 2026-12-14＝どこに置いても角を渡す局面がある（その局面で「渡さない手」は無い） */
+      gaveCorner: '結果画面の「ほかに おいて みる」で、角を渡す前の盤に別の手を一緒に置いてみてください',
       lostMobility: '置ける場所が減るとどうなるか、話してみてください',
       tookTooMany: '最初は少しだけ取る、を一緒に試してみてください',
       endCount: '最後の数手を、ゆっくり数えてみてください',
@@ -2075,7 +2256,7 @@ var OKUI = {};
 
   /* このファイルを直したら この数字を +1 する。version.txt にも同じ数字が書かれる
      （build_app.py が自動で書く）＝古いファイルを持っている端末が取り直せる。 */
-  OKUI.APP_VERSION = 8;
+  OKUI.APP_VERSION = 9;
 
   /* まけた わけの しらべ を、何ミリ秒ぶん まとめて 進めてから 息をつぐか。
      0 にすると かたまりは いちばん小さくなるが、60手ぶん 待ち時間が積み上がる。
@@ -2221,6 +2402,8 @@ var OKUI = {};
     },
     /* ひきわけ＝まんなかの音 1つだけ */
     draw: function () { tone(392, 0, 0.5, 'sine', 0.12); tone(523, 0.18, 0.5, 'sine', 0.10); },
+    /* ふりかえりで よい手を ためして みつけた＝上がる音 0.3秒（K3 正解の音） */
+    good: function () { tone(659, 0, 0.12, 'triangle', 0.15); tone(988, 0.1, 0.2, 'triangle', 0.15); },
     /* れべるが ひらいた＝かち音の変奏＋ひとつ高い おわり 2秒 */
     unlock: function () {
       var n = [523, 659, 784, 1047, 1319], i;
@@ -2753,6 +2936,7 @@ var OKUI = {};
     S.gotStamps = got;
     setText(el('res-praise'), S.duo ? '' : OKT.result.praise[pick]);
     show(el('res-reason'), false);
+    RV = null;
     show(el('res-judging'), false);
     setText(el('res-unlock'), '');
     setText(el('res-again'), OKT.result.again);
@@ -2794,14 +2978,21 @@ var OKUI = {};
       setText(el('res-next'), reason.next);
       setText(el('res-reason-title'), OKT.result.reasonTitle);
       setText(el('res-next-title'), OKT.result.nextTitle);
-      drawMini(reason.board, reason.sq, reason.oppCorner);
+      el('res-reason').className = '';
+      show(el('rv-boardcol'), true);
+      startReview(reason);
       show(el('res-reason'), true);
     } else if (reason) {
       setText(el('res-why'), OKB.NO_BLUNDER_TEXT);
       setText(el('res-next'), '');
       setText(el('res-reason-title'), '');
       setText(el('res-next-title'), '');
-      show(el('res-mini'), false);
+      el('res-reason').className = 'plain';
+      show(el('rv-boardcol'), false);
+      setText(el('rv-step'), '');
+      setText(el('rv-say'), '');
+      show(el('rv-nav'), false);
+      show(el('rv-acts'), false);
       show(el('res-reason'), true);
     }
 
@@ -2846,31 +3037,240 @@ var OKUI = {};
     buildMap();
   }
 
-  /* 悪手の直前の ばん を 小さく 描く（打ったマスに橙の ！） */
-  function drawMini(board, sq, oppCorner) {
-    var box = el('res-mini'), i, d, c;
-    show(box, true);
+  /* ================= ふりかえり（2026-12-14 しげ指示） =================
+     外部の見立ての3点＝①なぜ そう なったかが 見えない ②つぎに どう考えるかが ばくぜん
+     ③その手に もどって ためせない。を こう直した＝
+       ①「おく まえ → いしが かえる → あいての て」の3だんを、つぎ／まえ で1だんずつ見せる
+         （K13 うごきは 1かいずつ とまる）。かえった いしは ○で かこみ、くるっと まわして見せる
+       ②つぎの ことばは「おく まえに なにを みるか」（blunder.js）。どこに おいても かどを
+         あげる ばめんでは「どの かどなら いいか くらべよう」に かわる（forced）
+       ③「ほかに おいて みる」で 悪手の まえの ばんに もどり、子が べつの マスに おける。
+         あいての かえし手と、さっきの手との くらべ を 出す（採点と おなじ 読み・ものさし）。
+         こたえ（いちばん いい ところ）は 1かい ためしてから 出す（K21＝まず じぶんで）
+     読みは 1かいで 実機 約1秒まで（OKB.tryMove の上限）＝そのあいだ「しらべて いるよ」を出す */
+  var RV = null;
+  OKUI.review = function () { return RV; };
+
+  var CORNERS = [0, 7, 56, 63];
+
+  /* 1つの「て」の 3だん を 作る。reply＝あいての かえし手（-1＝なし） */
+  function makeSeq(kind, b0, p, sq, reply) {
+    var opp = p === BLACK ? WHITE : BLACK, b1, b2 = null, flips, rflips = [], opened = [], i, c, end;
+    b1 = OK.copyBoard(b0);
+    flips = OK.applyMove(b1, sq, p);
+    for (i = 0; i < CORNERS.length; i++) {
+      c = CORNERS[i];
+      if (b1[c] === EMPTY && OK.countFlips(b1, c, opp) > 0 && OK.countFlips(b0, c, opp) <= 0) {
+        opened.push(c);
+      }
+    }
+    if (reply >= 0) {
+      b2 = OK.copyBoard(b1);
+      rflips = OK.applyMove(b2, reply, opp);
+    }
+    end = OK.legalMoves(b1, opp).length === 0 && OK.legalMoves(b1, p).length === 0;
+    return { kind: kind, b0: b0, sq: sq, b1: b1, flips: flips, opened: opened,
+             reply: reply, b2: b2, rflips: rflips, end: end, verdict: '' };
+  }
+
+  function isCorner(sq) { return sq === 0 || sq === 7 || sq === 56 || sq === 63; }
+
+  function startReview(d) {
+    RV = { d: d, p: S.childColor, step: 0, tries: 0, waiting: false, busy: false, cur: null };
+    RV.cur = makeSeq('mine', d.board, S.childColor, d.sq, d.reply);
+    setText(el('rv-prev'), OKT.result.rv.prev);
+    setText(el('rv-next'), OKT.result.rv.next);
+    setText(el('rv-mine'), OKT.result.rv.mine);
+    setText(el('rv-try'), OKT.result.rv.tryBtn);
+    setText(el('rv-answer'), OKT.result.rv.answer);
+    show(el('rv-nav'), true);
+    show(el('rv-acts'), true);
+    drawStep();
+  }
+
+  /* 小さい ばん を 描く。marks＝{マス: 'しるしの くらす|もじ'}、turns＝くるっと まわす マス */
+  function drawMiniBoard(board, marks, turns) {
+    var box = el('res-mini'), i, d, c, m;
     while (box.firstChild) { box.removeChild(box.firstChild); }
     for (i = 0; i < 64; i++) {
       c = mk('div', 'mc');
+      c.setAttribute('data-sq', String(i));
       if (board[i] === BLACK) { addClass(c, 'b'); }
       else if (board[i] === WHITE) { addClass(c, 'w'); }
-      if (i === sq) {
-        addClass(c, 'mark');
-        d = mk('span', 'bang');
-        setText(d, '！');
-        c.appendChild(d);
-      } else if (i === oppCorner && oppCorner >= 0) {
-        addClass(c, 'taken');
-        d = mk('span', 'bang');
-        setText(d, '✕');
-        c.appendChild(d);
+      if (turns && turns[i]) { addClass(c, 'flip'); addClass(c, 'turn'); }
+      m = marks[i];
+      if (m) {
+        addClass(c, m.cls);
+        if (m.ch) {
+          d = mk('span', 'bang');
+          setText(d, m.ch);
+          c.appendChild(d);
+        }
       }
       box.appendChild(c);
     }
-    setText(el('res-mini-note'),
-      (oppCorner >= 0) ? OKT.result.miniNoteTaken : OKT.result.miniNote);
   }
+
+  function mySign(kind) {
+    if (kind === 'mine') { return { cls: 'mark', ch: '！' }; }
+    if (kind === 'best') { return { cls: 'best', ch: '◎' }; }
+    return { cls: 'mark', ch: '◎' };
+  }
+
+  function noteFor(kind, step) {
+    var T = OKT.result.rv, base = kind === 'mine' ? T.noteMine : (kind === 'best' ? T.noteBest : T.noteTry);
+    return step >= 2 ? base + '　' + T.noteReply : base;
+  }
+
+  function drawStep() {
+    var T = OKT.result.rv, q = RV.cur, st = RV.step, marks = {}, turns = {}, i, say = '', stepName;
+    RV.waiting = false;
+    delClass(el('res-mini'), 'tap');
+    if (st === 0) {
+      marks[q.sq] = mySign(q.kind);
+      drawMiniBoard(q.b0, marks, null);
+      stepName = T.step1;
+      say = q.kind === 'mine' ? T.mine1 : (q.kind === 'best' ? T.answerSay : T.tryPut);
+    } else if (st === 1) {
+      marks[q.sq] = mySign(q.kind);
+      for (i = 0; i < q.flips.length; i++) { turns[q.flips[i]] = true; }
+      for (i = 0; i < q.opened.length; i++) { marks[q.opened[i]] = { cls: 'taken', ch: '✕' }; }
+      drawMiniBoard(q.b1, marks, turns);
+      stepName = T.step2;
+      say = q.flips.length + ' ' + T.flipped + (q.opened.length > 0 ? '。' + T.cornerOpen : '');
+    } else {
+      marks[q.sq] = mySign(q.kind);
+      if (q.reply >= 0) {
+        for (i = 0; i < q.rflips.length; i++) { turns[q.rflips[i]] = true; }
+        marks[q.reply] = { cls: isCorner(q.reply) ? 'taken' : 'reply', ch: '✕' };
+        drawMiniBoard(q.b2, marks, turns);
+        say = isCorner(q.reply) ? T.replyCorner : T.reply;
+      } else {
+        drawMiniBoard(q.b1, marks, null);
+        say = q.verdict === 'hard' ? '' : (q.end ? T.replyNone : T.replyPass);
+      }
+      stepName = T.step3;
+      if (q.verdict) {
+        say = (say ? say + '。' : '') + verdictText(q.verdict);
+        if (q.verdict === 'best' && !q.sounded) { q.sounded = true; SND.good(); }
+      }
+    }
+    setText(el('rv-step'), stepName);
+    setText(el('rv-say'), say);
+    setText(el('res-mini-note'), noteFor(q.kind, st));
+    show(el('rv-prev'), st > 0);
+    show(el('rv-next'), st < 2);
+    show(el('rv-mine'), q.kind !== 'mine');
+    show(el('rv-try'), true);
+    show(el('rv-answer'), RV.tries >= 1 && q.kind !== 'best');
+  }
+
+  function verdictText(v) {
+    var T = OKT.result.rv;
+    if (v === 'best') { return T.tryOk; }
+    if (v === 'better') { return T.tryBetter; }
+    if (v === 'hard') { return T.tryHard; }
+    return T.tryOther;
+  }
+
+  /* 「ほかに おいて みる」＝悪手の まえの ばんに もどり、子が マスを えらぶのを まつ */
+  function beginTry() {
+    var T = OKT.result.rv, marks = {};
+    if (!RV || RV.busy) { return; }
+    RV.waiting = true;
+    marks[RV.d.sq] = { cls: 'mark', ch: '！' };
+    drawMiniBoard(RV.d.board, marks, null);
+    addClass(el('res-mini'), 'tap');
+    setText(el('rv-step'), T.step1);
+    setText(el('rv-say'), RV.d.forced ? T.tryAskForced : T.tryAsk);
+    setText(el('res-mini-note'), T.noteMine);
+    show(el('rv-prev'), false);
+    show(el('rv-next'), false);
+    show(el('rv-mine'), true);
+    show(el('rv-try'), false);
+    show(el('rv-answer'), RV.tries >= 1);
+  }
+
+  /* 小さい ばんの マスを おした（ためす ときだけ 効く） */
+  function tapMini(sq) {
+    var T = OKT.result.rv;
+    if (!RV || !RV.waiting || RV.busy || sq < 0) { return; }
+    if (sq === RV.d.sq) { setText(el('rv-say'), T.tryMine); return; }
+    if (RV.d.board[sq] !== EMPTY || OK.countFlips(RV.d.board, sq, RV.p) <= 0) {
+      setText(el('rv-say'), T.tryNo);
+      SND.deny();
+      return;
+    }
+    SND.place();
+    runTry('try', sq);
+  }
+
+  /* ためす・こたえ の 読み。画面に「しらべて いるよ」を 出してから 読む（息をつぐ） */
+  function runTry(kind, sq) {
+    var T = OKT.result.rv;
+    RV.busy = true;
+    RV.waiting = false;
+    delClass(el('res-mini'), 'tap');
+    setText(el('rv-say'), T.tryThinking);
+    later(function () {
+      var t, q;
+      if (!RV) { return; }
+      t = OKB.tryMove(RV.d.board, RV.p, sq);
+      q = makeSeq(kind, RV.d.board, RV.p, sq, t ? t.reply : -1);
+      if (kind === 'try') {
+        RV.tries++;
+        q.verdict = t ? OKB.compareTry(t.value, RV.d.best, RV.d.played, t.phase) : 'hard';
+      } else if (!t) {
+        q.verdict = 'hard';   /* こたえの 読みが 上限に 当たった＝あいての手を「パス」と うそを いわない */
+      }
+      RV.cur = q;
+      RV.step = kind === 'try' ? 1 : 0;
+      RV.busy = false;
+      drawStep();
+    }, 30);
+  }
+
+  function bindReview() {
+    var box = el('res-mini');
+    function sqOf(ev) {
+      var t = ev.target || ev.srcElement, v;
+      while (t && t !== box) {
+        v = t.getAttribute ? t.getAttribute('data-sq') : null;
+        if (v !== null && v !== undefined && v !== '') { return parseInt(v, 10); }
+        t = t.parentNode;
+      }
+      return -1;
+    }
+    box.onclick = function (ev) { tapMini(sqOf(ev)); };
+    box.ontouchstart = function (ev) {
+      var t = ev.target;
+      while (t && t !== box && (' ' + t.className + ' ').indexOf(' mc ') < 0) { t = t.parentNode; }
+      if (RV && RV.waiting && t && t !== box) { addClass(t, 'press'); }
+    };
+    box.ontouchend = function () {
+      var i, cs = box.childNodes;
+      for (i = 0; i < cs.length; i++) { delClass(cs[i], 'press'); }
+    };
+    el('rv-prev').onclick = function () {
+      if (!RV || RV.busy || RV.step <= 0) { return; }
+      RV.step--; drawStep();
+    };
+    el('rv-next').onclick = function () {
+      if (!RV || RV.busy || RV.step >= 2) { return; }
+      RV.step++; drawStep();
+    };
+    el('rv-mine').onclick = function () {
+      if (!RV || RV.busy) { return; }
+      RV.cur = makeSeq('mine', RV.d.board, RV.p, RV.d.sq, RV.d.reply);
+      RV.step = 0; drawStep();
+    };
+    el('rv-try').onclick = function () { beginTry(); };
+    el('rv-answer').onclick = function () {
+      if (!RV || RV.busy || RV.tries < 1) { return; }
+      runTry('best', RV.d.bestSq);
+    };
+  }
+  OKUI.tapMini = function (sq) { tapMini(sq); };
 
   /* かち の かみふぶき（2〜3秒・はですぎない） */
   function confetti() {
@@ -3100,6 +3500,7 @@ var OKUI = {};
 
   function bind() {
     var board = el('board'), grid = el('map-grid');
+    bindReview();
 
     /* 「置く」＝同じマスの中で 触れて 離したとき だけ（設計書4.1章） */
     board.onmousedown = function (ev) {

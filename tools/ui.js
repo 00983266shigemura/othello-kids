@@ -15,7 +15,7 @@ var OKUI = {};
 
   /* このファイルを直したら この数字を +1 する。version.txt にも同じ数字が書かれる
      （build_app.py が自動で書く）＝古いファイルを持っている端末が取り直せる。 */
-  OKUI.APP_VERSION = 8;
+  OKUI.APP_VERSION = 9;
 
   /* まけた わけの しらべ を、何ミリ秒ぶん まとめて 進めてから 息をつぐか。
      0 にすると かたまりは いちばん小さくなるが、60手ぶん 待ち時間が積み上がる。
@@ -161,6 +161,8 @@ var OKUI = {};
     },
     /* ひきわけ＝まんなかの音 1つだけ */
     draw: function () { tone(392, 0, 0.5, 'sine', 0.12); tone(523, 0.18, 0.5, 'sine', 0.10); },
+    /* ふりかえりで よい手を ためして みつけた＝上がる音 0.3秒（K3 正解の音） */
+    good: function () { tone(659, 0, 0.12, 'triangle', 0.15); tone(988, 0.1, 0.2, 'triangle', 0.15); },
     /* れべるが ひらいた＝かち音の変奏＋ひとつ高い おわり 2秒 */
     unlock: function () {
       var n = [523, 659, 784, 1047, 1319], i;
@@ -693,6 +695,7 @@ var OKUI = {};
     S.gotStamps = got;
     setText(el('res-praise'), S.duo ? '' : OKT.result.praise[pick]);
     show(el('res-reason'), false);
+    RV = null;
     show(el('res-judging'), false);
     setText(el('res-unlock'), '');
     setText(el('res-again'), OKT.result.again);
@@ -734,14 +737,21 @@ var OKUI = {};
       setText(el('res-next'), reason.next);
       setText(el('res-reason-title'), OKT.result.reasonTitle);
       setText(el('res-next-title'), OKT.result.nextTitle);
-      drawMini(reason.board, reason.sq, reason.oppCorner);
+      el('res-reason').className = '';
+      show(el('rv-boardcol'), true);
+      startReview(reason);
       show(el('res-reason'), true);
     } else if (reason) {
       setText(el('res-why'), OKB.NO_BLUNDER_TEXT);
       setText(el('res-next'), '');
       setText(el('res-reason-title'), '');
       setText(el('res-next-title'), '');
-      show(el('res-mini'), false);
+      el('res-reason').className = 'plain';
+      show(el('rv-boardcol'), false);
+      setText(el('rv-step'), '');
+      setText(el('rv-say'), '');
+      show(el('rv-nav'), false);
+      show(el('rv-acts'), false);
       show(el('res-reason'), true);
     }
 
@@ -786,31 +796,240 @@ var OKUI = {};
     buildMap();
   }
 
-  /* 悪手の直前の ばん を 小さく 描く（打ったマスに橙の ！） */
-  function drawMini(board, sq, oppCorner) {
-    var box = el('res-mini'), i, d, c;
-    show(box, true);
+  /* ================= ふりかえり（2026-12-14 しげ指示） =================
+     外部の見立ての3点＝①なぜ そう なったかが 見えない ②つぎに どう考えるかが ばくぜん
+     ③その手に もどって ためせない。を こう直した＝
+       ①「おく まえ → いしが かえる → あいての て」の3だんを、つぎ／まえ で1だんずつ見せる
+         （K13 うごきは 1かいずつ とまる）。かえった いしは ○で かこみ、くるっと まわして見せる
+       ②つぎの ことばは「おく まえに なにを みるか」（blunder.js）。どこに おいても かどを
+         あげる ばめんでは「どの かどなら いいか くらべよう」に かわる（forced）
+       ③「ほかに おいて みる」で 悪手の まえの ばんに もどり、子が べつの マスに おける。
+         あいての かえし手と、さっきの手との くらべ を 出す（採点と おなじ 読み・ものさし）。
+         こたえ（いちばん いい ところ）は 1かい ためしてから 出す（K21＝まず じぶんで）
+     読みは 1かいで 実機 約1秒まで（OKB.tryMove の上限）＝そのあいだ「しらべて いるよ」を出す */
+  var RV = null;
+  OKUI.review = function () { return RV; };
+
+  var CORNERS = [0, 7, 56, 63];
+
+  /* 1つの「て」の 3だん を 作る。reply＝あいての かえし手（-1＝なし） */
+  function makeSeq(kind, b0, p, sq, reply) {
+    var opp = p === BLACK ? WHITE : BLACK, b1, b2 = null, flips, rflips = [], opened = [], i, c, end;
+    b1 = OK.copyBoard(b0);
+    flips = OK.applyMove(b1, sq, p);
+    for (i = 0; i < CORNERS.length; i++) {
+      c = CORNERS[i];
+      if (b1[c] === EMPTY && OK.countFlips(b1, c, opp) > 0 && OK.countFlips(b0, c, opp) <= 0) {
+        opened.push(c);
+      }
+    }
+    if (reply >= 0) {
+      b2 = OK.copyBoard(b1);
+      rflips = OK.applyMove(b2, reply, opp);
+    }
+    end = OK.legalMoves(b1, opp).length === 0 && OK.legalMoves(b1, p).length === 0;
+    return { kind: kind, b0: b0, sq: sq, b1: b1, flips: flips, opened: opened,
+             reply: reply, b2: b2, rflips: rflips, end: end, verdict: '' };
+  }
+
+  function isCorner(sq) { return sq === 0 || sq === 7 || sq === 56 || sq === 63; }
+
+  function startReview(d) {
+    RV = { d: d, p: S.childColor, step: 0, tries: 0, waiting: false, busy: false, cur: null };
+    RV.cur = makeSeq('mine', d.board, S.childColor, d.sq, d.reply);
+    setText(el('rv-prev'), OKT.result.rv.prev);
+    setText(el('rv-next'), OKT.result.rv.next);
+    setText(el('rv-mine'), OKT.result.rv.mine);
+    setText(el('rv-try'), OKT.result.rv.tryBtn);
+    setText(el('rv-answer'), OKT.result.rv.answer);
+    show(el('rv-nav'), true);
+    show(el('rv-acts'), true);
+    drawStep();
+  }
+
+  /* 小さい ばん を 描く。marks＝{マス: 'しるしの くらす|もじ'}、turns＝くるっと まわす マス */
+  function drawMiniBoard(board, marks, turns) {
+    var box = el('res-mini'), i, d, c, m;
     while (box.firstChild) { box.removeChild(box.firstChild); }
     for (i = 0; i < 64; i++) {
       c = mk('div', 'mc');
+      c.setAttribute('data-sq', String(i));
       if (board[i] === BLACK) { addClass(c, 'b'); }
       else if (board[i] === WHITE) { addClass(c, 'w'); }
-      if (i === sq) {
-        addClass(c, 'mark');
-        d = mk('span', 'bang');
-        setText(d, '！');
-        c.appendChild(d);
-      } else if (i === oppCorner && oppCorner >= 0) {
-        addClass(c, 'taken');
-        d = mk('span', 'bang');
-        setText(d, '✕');
-        c.appendChild(d);
+      if (turns && turns[i]) { addClass(c, 'flip'); addClass(c, 'turn'); }
+      m = marks[i];
+      if (m) {
+        addClass(c, m.cls);
+        if (m.ch) {
+          d = mk('span', 'bang');
+          setText(d, m.ch);
+          c.appendChild(d);
+        }
       }
       box.appendChild(c);
     }
-    setText(el('res-mini-note'),
-      (oppCorner >= 0) ? OKT.result.miniNoteTaken : OKT.result.miniNote);
   }
+
+  function mySign(kind) {
+    if (kind === 'mine') { return { cls: 'mark', ch: '！' }; }
+    if (kind === 'best') { return { cls: 'best', ch: '◎' }; }
+    return { cls: 'mark', ch: '◎' };
+  }
+
+  function noteFor(kind, step) {
+    var T = OKT.result.rv, base = kind === 'mine' ? T.noteMine : (kind === 'best' ? T.noteBest : T.noteTry);
+    return step >= 2 ? base + '　' + T.noteReply : base;
+  }
+
+  function drawStep() {
+    var T = OKT.result.rv, q = RV.cur, st = RV.step, marks = {}, turns = {}, i, say = '', stepName;
+    RV.waiting = false;
+    delClass(el('res-mini'), 'tap');
+    if (st === 0) {
+      marks[q.sq] = mySign(q.kind);
+      drawMiniBoard(q.b0, marks, null);
+      stepName = T.step1;
+      say = q.kind === 'mine' ? T.mine1 : (q.kind === 'best' ? T.answerSay : T.tryPut);
+    } else if (st === 1) {
+      marks[q.sq] = mySign(q.kind);
+      for (i = 0; i < q.flips.length; i++) { turns[q.flips[i]] = true; }
+      for (i = 0; i < q.opened.length; i++) { marks[q.opened[i]] = { cls: 'taken', ch: '✕' }; }
+      drawMiniBoard(q.b1, marks, turns);
+      stepName = T.step2;
+      say = q.flips.length + ' ' + T.flipped + (q.opened.length > 0 ? '。' + T.cornerOpen : '');
+    } else {
+      marks[q.sq] = mySign(q.kind);
+      if (q.reply >= 0) {
+        for (i = 0; i < q.rflips.length; i++) { turns[q.rflips[i]] = true; }
+        marks[q.reply] = { cls: isCorner(q.reply) ? 'taken' : 'reply', ch: '✕' };
+        drawMiniBoard(q.b2, marks, turns);
+        say = isCorner(q.reply) ? T.replyCorner : T.reply;
+      } else {
+        drawMiniBoard(q.b1, marks, null);
+        say = q.verdict === 'hard' ? '' : (q.end ? T.replyNone : T.replyPass);
+      }
+      stepName = T.step3;
+      if (q.verdict) {
+        say = (say ? say + '。' : '') + verdictText(q.verdict);
+        if (q.verdict === 'best' && !q.sounded) { q.sounded = true; SND.good(); }
+      }
+    }
+    setText(el('rv-step'), stepName);
+    setText(el('rv-say'), say);
+    setText(el('res-mini-note'), noteFor(q.kind, st));
+    show(el('rv-prev'), st > 0);
+    show(el('rv-next'), st < 2);
+    show(el('rv-mine'), q.kind !== 'mine');
+    show(el('rv-try'), true);
+    show(el('rv-answer'), RV.tries >= 1 && q.kind !== 'best');
+  }
+
+  function verdictText(v) {
+    var T = OKT.result.rv;
+    if (v === 'best') { return T.tryOk; }
+    if (v === 'better') { return T.tryBetter; }
+    if (v === 'hard') { return T.tryHard; }
+    return T.tryOther;
+  }
+
+  /* 「ほかに おいて みる」＝悪手の まえの ばんに もどり、子が マスを えらぶのを まつ */
+  function beginTry() {
+    var T = OKT.result.rv, marks = {};
+    if (!RV || RV.busy) { return; }
+    RV.waiting = true;
+    marks[RV.d.sq] = { cls: 'mark', ch: '！' };
+    drawMiniBoard(RV.d.board, marks, null);
+    addClass(el('res-mini'), 'tap');
+    setText(el('rv-step'), T.step1);
+    setText(el('rv-say'), RV.d.forced ? T.tryAskForced : T.tryAsk);
+    setText(el('res-mini-note'), T.noteMine);
+    show(el('rv-prev'), false);
+    show(el('rv-next'), false);
+    show(el('rv-mine'), true);
+    show(el('rv-try'), false);
+    show(el('rv-answer'), RV.tries >= 1);
+  }
+
+  /* 小さい ばんの マスを おした（ためす ときだけ 効く） */
+  function tapMini(sq) {
+    var T = OKT.result.rv;
+    if (!RV || !RV.waiting || RV.busy || sq < 0) { return; }
+    if (sq === RV.d.sq) { setText(el('rv-say'), T.tryMine); return; }
+    if (RV.d.board[sq] !== EMPTY || OK.countFlips(RV.d.board, sq, RV.p) <= 0) {
+      setText(el('rv-say'), T.tryNo);
+      SND.deny();
+      return;
+    }
+    SND.place();
+    runTry('try', sq);
+  }
+
+  /* ためす・こたえ の 読み。画面に「しらべて いるよ」を 出してから 読む（息をつぐ） */
+  function runTry(kind, sq) {
+    var T = OKT.result.rv;
+    RV.busy = true;
+    RV.waiting = false;
+    delClass(el('res-mini'), 'tap');
+    setText(el('rv-say'), T.tryThinking);
+    later(function () {
+      var t, q;
+      if (!RV) { return; }
+      t = OKB.tryMove(RV.d.board, RV.p, sq);
+      q = makeSeq(kind, RV.d.board, RV.p, sq, t ? t.reply : -1);
+      if (kind === 'try') {
+        RV.tries++;
+        q.verdict = t ? OKB.compareTry(t.value, RV.d.best, RV.d.played, t.phase) : 'hard';
+      } else if (!t) {
+        q.verdict = 'hard';   /* こたえの 読みが 上限に 当たった＝あいての手を「パス」と うそを いわない */
+      }
+      RV.cur = q;
+      RV.step = kind === 'try' ? 1 : 0;
+      RV.busy = false;
+      drawStep();
+    }, 30);
+  }
+
+  function bindReview() {
+    var box = el('res-mini');
+    function sqOf(ev) {
+      var t = ev.target || ev.srcElement, v;
+      while (t && t !== box) {
+        v = t.getAttribute ? t.getAttribute('data-sq') : null;
+        if (v !== null && v !== undefined && v !== '') { return parseInt(v, 10); }
+        t = t.parentNode;
+      }
+      return -1;
+    }
+    box.onclick = function (ev) { tapMini(sqOf(ev)); };
+    box.ontouchstart = function (ev) {
+      var t = ev.target;
+      while (t && t !== box && (' ' + t.className + ' ').indexOf(' mc ') < 0) { t = t.parentNode; }
+      if (RV && RV.waiting && t && t !== box) { addClass(t, 'press'); }
+    };
+    box.ontouchend = function () {
+      var i, cs = box.childNodes;
+      for (i = 0; i < cs.length; i++) { delClass(cs[i], 'press'); }
+    };
+    el('rv-prev').onclick = function () {
+      if (!RV || RV.busy || RV.step <= 0) { return; }
+      RV.step--; drawStep();
+    };
+    el('rv-next').onclick = function () {
+      if (!RV || RV.busy || RV.step >= 2) { return; }
+      RV.step++; drawStep();
+    };
+    el('rv-mine').onclick = function () {
+      if (!RV || RV.busy) { return; }
+      RV.cur = makeSeq('mine', RV.d.board, RV.p, RV.d.sq, RV.d.reply);
+      RV.step = 0; drawStep();
+    };
+    el('rv-try').onclick = function () { beginTry(); };
+    el('rv-answer').onclick = function () {
+      if (!RV || RV.busy || RV.tries < 1) { return; }
+      runTry('best', RV.d.bestSq);
+    };
+  }
+  OKUI.tapMini = function (sq) { tapMini(sq); };
 
   /* かち の かみふぶき（2〜3秒・はですぎない） */
   function confetti() {
@@ -1040,6 +1259,7 @@ var OKUI = {};
 
   function bind() {
     var board = el('board'), grid = el('map-grid');
+    bindReview();
 
     /* 「置く」＝同じマスの中で 触れて 離したとき だけ（設計書4.1章） */
     board.onmousedown = function (ev) {

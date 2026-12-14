@@ -79,47 +79,57 @@ var OKB = {};
     noCorner: {
       key: 'noCorner', name: 'かどを とらなかった',
       why: 'ここに おいた。でも かどが とれたよ',
-      next: 'つぎは かどが とれるとき とろう'
+      next: 'おく まえに、4つの かどを ぜんぶ みよう'
     },
     nextToCorner: {
       key: 'nextToCorner', name: 'かどの となり（とられた）',
       why: 'ここに おいて、かどを とられた',
-      next: 'つぎは かどの となりは あけておこう'
+      next: 'かどが あいている ときは、となりより ほかを さがそう'
     },
     /* あきかどの となりに打ったが、そのあと相手がかどを取らなかった場合。
        「とられた」と言うと事実とちがう（6歳にうその理由を教える）ので文を分ける。 */
     nextToCornerSafe: {
       key: 'nextToCornerSafe', name: 'かどの となり',
       why: 'ここは あいている かどの となり',
-      next: 'つぎは かどの となりは あけておこう'
+      next: 'かどが あいている ときは、となりより ほかを さがそう'
     },
     gaveCorner: {
       key: 'gaveCorner', name: 'かどを わたした',
       why: 'この てで あいてに かどを あげた',
-      next: 'つぎは かどを わたさない てを さがそう'
+      next: 'おく まえに、ひっくりかえる いしから かどまで ゆびで たどろう'
     },
     lostMobility: {
       key: 'lostMobility', name: 'おける ばしょが なくなった',
       why: 'この あと おける ところが へった',
-      next: 'つぎは おける ばしょを のこそう'
+      next: 'おく まえに、つぎに おける ところが のこるか みよう'
     },
     tookTooMany: {
       key: 'tookTooMany', name: 'たくさん とりすぎ',
       why: 'ここで たくさん とりすぎた',
-      next: 'さいしょは すこしだけ とろう'
+      next: 'さいしょは、ひっくりかえる いしが すくない ところに おこう'
     },
     endCount: {
       key: 'endCount', name: 'さいごの かぞえ',
       why: 'さいごの ところで そんを した',
-      next: 'さいごは ゆっくり かぞえよう'
+      next: 'さいごは、おく まえに ひっくりかえる かずを かぞえよう'
     },
     none: {
       key: 'none', name: '',
       why: 'ここは そんを した',
-      next: 'つぎは べつの ところも みてみよう'
+      next: 'ほかの ところに おいたら どう なるか、ためして みよう'
     }
   };
   OKB.TYPES = TYPES;
+
+  /* どこに おいても かどを あげてしまう ばめん（2026-12-14 しげ指示・外部の見立て）。
+     「かどを わたさない てを さがそう」は この ばめんでは できない＝子に できない ことを
+     いわない。かどの型（nextToCorner・nextToCornerSafe・gaveCorner）で、
+     置ける手が ぜんぶ「あいた かどの となり」か「あいてが かどに おけるように なる」とき、
+     この文に おきかえる。型の名前（記録）は かえない。 */
+  OKB.FORCED_TEXT = {
+    why: 'どこに おいても かどを あげちゃう ばめん だった',
+    next: 'そんな ときは、どの かどなら あげても いいか くらべよう'
+  };
 
   OKB.NO_BLUNDER_TEXT = 'あいてが つよかった。もういっかい やろう';
 
@@ -248,8 +258,9 @@ var OKB = {};
       OK.resetNodes();
       try {
         if (this.stage === 0) {
-          this.pend.best = isEnd ? OK.bestMoveEnd(b, p).value
-                                 : OK.bestMoveMid(b, p, JUDGE_DEPTH).value;
+          ri = isEnd ? OK.bestMoveEnd(b, p) : OK.bestMoveMid(b, p, JUDGE_DEPTH);
+          this.pend.best = ri.value;
+          this.pend.bestSq = ri.move;   /* ふりかえりで「ここが よかった」を見せるため */
         } else if (this.stage === 1) {
           /* まず「しきい値ぶん損をしているか」だけを安く調べ、
              損をしている手だけ、値そのものを出し直す（重い読みを減らすため） */
@@ -291,6 +302,7 @@ var OKB = {};
       phase = isEnd ? 'end' : 'mid';
       best = this.pend.best;
       played = this.pend.played;
+      var bestSq = this.pend.bestSq;
       this.stage = 0;
       this.pend = null;
       loss = best - played;
@@ -299,7 +311,9 @@ var OKB = {};
           ply: this.mi, sq: sq, loss: loss, phase: phase,
           /* しきい値で割った値＝中盤と終盤の損を同じものさしで比べるため */
           ratio: loss / (phase === 'end' ? END_LOSS_MIN : MID_LOSS_MIN),
-          legalCount: legal.length, flips: OK.countFlips(b, sq, p)
+          legalCount: legal.length, flips: OK.countFlips(b, sq, p),
+          /* ここから下は ふりかえり の絵に使うだけ＝悪手の えらび方には使わない */
+          bestSq: bestSq, best: best, played: played
         });
       }
     }
@@ -328,6 +342,9 @@ var OKB = {};
     worst.type = nameType(worst, this.boards, this.turns, this.moves, this.childColor);
     worst.boardBefore = this.boards[worst.ply];
     worst.oppCorner = cornerTakenAfter(this.moves, worst.ply, this.childColor);
+    worst.reply = replyAfter(this.moves, worst.ply, this.childColor);
+    worst.forced = isCornerType(worst.type.key)
+      && cornerForced(worst.boardBefore, this.childColor);
     return { blunders: blunders, worst: worst };
   };
 
@@ -352,6 +369,41 @@ var OKB = {};
     }
     return -1;
   }
+
+  /* その手の すぐ あとの 相手の手（パスや 終局なら -1） */
+  function replyAfter(moves, ply, childColor) {
+    var m = moves[ply + 1];
+    if (m && m.player !== childColor) { return m.sq; }
+    return -1;
+  }
+
+  function isCornerType(key) {
+    return key === 'nextToCorner' || key === 'nextToCornerSafe' || key === 'gaveCorner';
+  }
+
+  /* その手が「かどの 型」の あぶない手か＝あいた かどの となり、
+     または 打ったあと 相手の 打てる かどが ふえる */
+  function cornerRisky(b0, p, sq) {
+    var c = NEXT_TO_CORNER[sq], b1, before, after;
+    if (c !== undefined && b0[c] === OK.EMPTY) { return true; }
+    before = cornerMovesFor(b0, OK.other(p)).length;
+    b1 = OK.copyBoard(b0);
+    OK.applyMove(b1, sq, p);
+    after = cornerMovesFor(b1, OK.other(p)).length;
+    return after > before;
+  }
+
+  /* 置ける手が ぜんぶ あぶない＝どこに おいても かどを あげる ばめん */
+  function cornerForced(b0, p) {
+    var legal = OK.legalMoves(b0, p), i;
+    if (legal.length === 0) { return false; }
+    for (i = 0; i < legal.length; i++) {
+      if (!cornerRisky(b0, p, legal[i])) { return false; }
+    }
+    return true;
+  }
+  OKB.cornerForced = cornerForced;
+  OKB.cornerRisky = cornerRisky;
 
   function nameType(bl, boards, turns, moves, childColor) {
     var b0 = boards[bl.ply], p = childColor, opp = OK.other(p), sq = bl.sq;
@@ -416,14 +468,62 @@ var OKB = {};
       hasReason: true,
       type: w.type.key,
       typeName: w.type.name,
-      why: w.type.why,
-      next: w.type.next,
+      why: w.forced ? OKB.FORCED_TEXT.why : w.type.why,
+      next: w.forced ? OKB.FORCED_TEXT.next : w.type.next,
+      forced: !!w.forced,
+      bestSq: w.bestSq,
+      best: w.best,
+      played: w.played,
+      reply: w.reply,
       sq: w.sq,
       loss: w.loss,
       phase: w.phase,
       board: w.boardBefore,
       oppCorner: w.oppCorner
     };
+  };
+
+  /* ================= ふりかえりの「ためして みる」（2026-12-14 しげ指示） =================
+     子が べつの マスに おいたら どう なったかを、採点と おなじ 読み・おなじ ものさしで出す。
+     1回の読みで ①その手の よさ ②あいての いちばん よい かえし手 の2つが出る
+     （あいての最善手さがし の値を 裏返すと、その手の値と おなじ＝窓を ひろく とるため）。
+     読む局面の数は 採点の1手ぶんと おなじ上限＝実機で 約1秒まで。上限に当たったら null。
+     もどり値＝ { value, reply（-1＝あいては パス）, phase:'mid'|'end', flips:[…] } か null */
+  OKB.tryMove = function (board, p, sq) {
+    var b0 = OK.copyBoard(board), b1, opp = OK.other(p), isEnd, r, out = null, flips;
+    if (OK.countFlips(b0, sq, p) <= 0) { return null; }
+    isEnd = (64 - OK.discCount(b0)) <= JUDGE_END_EMPTIES;
+    b1 = OK.copyBoard(b0);
+    flips = OK.applyMove(b1, sq, p);
+    OK.setMidTerminalAsEval(true);
+    OK.setBudget(isEnd ? END_MOVE_BUDGET : MID_MOVE_BUDGET);
+    OK.resetNodes();
+    try {
+      if (OK.legalMoves(b1, opp).length === 0) {
+        out = { value: isEnd ? OK.valueOfMoveEnd(b0, p, sq)
+                             : OK.valueOfMoveMid(b0, p, sq, JUDGE_DEPTH), reply: -1 };
+      } else {
+        r = isEnd ? OK.bestMoveEnd(b1, opp) : OK.bestMoveMid(b1, opp, JUDGE_DEPTH - 1);
+        out = { value: -r.value, reply: r.move };
+      }
+    } catch (e) {
+      if (e !== OK.BUDGET_STOP) { OK.clearBudget(); OK.setMidTerminalAsEval(false); throw e; }
+      out = null;
+    }
+    OK.clearBudget();
+    OK.setMidTerminalAsEval(false);
+    if (out) { out.phase = isEnd ? 'end' : 'mid'; out.flips = flips; }
+    return out;
+  };
+
+  /* ためした手を くらべる＝ 'best'（いちばん よい手と ほぼ おなじ）／
+     'better'（さっきの手より よい）／'other'（それ いがい）。
+     「ほぼ おなじ」は 悪手の しきい値の 内がわ＝採点と おなじ ものさし */
+  OKB.compareTry = function (tried, best, played, phase) {
+    var thr = (phase === 'end') ? END_LOSS_MIN : MID_LOSS_MIN;
+    if (best - tried < thr) { return 'best'; }
+    if (tried > played) { return 'better'; }
+    return 'other';
   };
 })();
 

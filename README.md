@@ -51,6 +51,8 @@ iOS 10 には Service Worker が無い（iOS 11.3 から）ので、Application 
 | `tools/app_template.html` | HTMLの骨と見た目（CSS）。部品を差し込む穴が開いている |
 | `tools/make_icon.py` | ホーム画面の絵を作る唯一の道具。色はテンプレートと同じ名札を使う |
 | `tools/test_ui_duo.js` | 画面とそうさの試験（擬似のDOMを持つ・アプリには入らない） |
+| `tools/test_review.js` | ふりかえり（ためして みる）の計算の試験。jsc で走る（v9・2026-12-14） |
+| `tools/review_probe.zsh` | ふりかえり画面の試験。Chromeの画面なし起動で無音の複製を開き、10の段のはみ出し・エラー・ことばを見る（引数 light か dark） |
 
 古いSafariで動く書き方（ES5）だけで書く。`let` `const` アロー関数 テンプレート文字列 `?.` `??` を
 1文字でも混ぜるとファイル全体が動かない（実測）。組み立てのたびに機械で検査している。
