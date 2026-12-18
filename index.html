@@ -8,182 +8,401 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- ホーム画面のアイコンの下に出る名前。長いと途中で切れるので短くする -->
 <meta name="apple-mobile-web-app-title" content="オセロ">
+<meta name="robots" content="noindex">
 <!-- ホーム画面の絵。tools/make_icon.py だけが作る＝手で置き換えない -->
 <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
 <title>つよくなるオセロ</title>
+<!-- format-ok 6さいの 子が 触る アプリ画面（デザインが主目的の成果物＝表示整形の規程は適用外。子の 画面の 文字は 全て ひらがな） -->
 <style>
-  /* いろ＝赤と緑を「意味の区別」に使わない（設計書4.9章）。
-     ばん＝緑青 ／ ちゅうい＝橙＋！ ／ かち＝青＋✓ ／ まけ＝紫＋…
-     ばんと いしの いろは、暗い画面設定でも変えない＝オセロの くろ・しろ が入れ替わると
-     ゲームそのものが読めなくなるため。変えるのは まわりの 紙と 文字だけ。 */
+/* ===== KIDUI 1＝息子向けアプリ 共通の 見た目（正本＝vault 30_generated/governance/cc_harness/kid_app/ui_kit/kidui.css）=====
+   各アプリは この ファイルを src/kidui.css へ そのまま 写し、build_app.py が template.html の KIDUI_CSS の 印へ 埋め込む（md5 の 照合は check_all）。
+   端末＝2012年の iPad（iOS 10.3.3・Safari 10.1）。使うのは CSS 変数・flex（-webkit- つき）・transform・@keyframes まで。gap・grid の 新しい書き方・backdrop-filter は 使わない。
+   考え方（6さい）＝①押す所は 大きく 立体に（押せると 一目で 分かる）②1画面に 主役の ボタンは 1つ ③字は 丸く 太く 大きく ④色は 役割ごとに 固定 ⑤動きは 押した 返事と 場面の 切りかえ だけ（問題を 出している 間は 飾りを 動かさない）。
+   正誤は 色だけで 分けない＝せいかい は あお＋✓、ちがう は だいだい＋！（記号は 各アプリの 文が 持つ） */
+:root{
+  color-scheme: light dark;
+  --ink:#2a2420; --ink-soft:#6f665d; --line:#e4dccd; --line-d:#d3c8b4; --card:#fffdf7; --paper:#ffffff;
+  --ground:#fbf3df; --ground2:#f5e8c6;
+  --ao:#2e86de; --ao-d:#1f64ad; --ao-bg:#e4f1ff; --ao-ink:#1f64ad;
+  --daidai:#ff9f1a; --daidai-d:#d47a00; --daidai-bg:#fff0d2; --daidai-ink:#8a4f00; --on-daidai:#4a2a00;
+  --midori:#34b36a; --midori-d:#23874d; --midori-bg:#e2f6e9; --ryokuao:#34b36a;
+  --murasaki:#9b6ce3; --murasaki-d:#7449b8; --on-murasaki:#ffffff;
+  --momo:#f2668f; --momo-d:#c7446b;
+  --mizu:#3fbdf0; --mizu-d:#1f93c4; --on-mizu:#0d3550;
+  --ki:#ffd33d; --ki-d:#d9a800; --on-ki:#4a3a00;
+  --shu:#f0623a; --aka:#ee5a52;
+  --nashi:#8f9aa5; --nashi-d:#6b7681;
+  --on-accent:#ffffff; --locked:#f1ece0;
+  --ku-r:22px; --ku-r-s:16px;
+}
+/* 暗い 画面の 設定（新しい 端末で 開いた とき）＝紙と 字だけ 切りかえる。ボタンと 絵の 色は 明るい 画面と 同じ。
+   息子の iPad（iOS 10）には 暗い 画面が 無い＝ふだん 見るのは 上の 明るい 色 */
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#eef1ec; --ink-soft:#b3bdb4; --line:#3b4640; --line-d:#2c352f; --card:#232b27; --paper:#2d3731;
+    --ground:#161d19; --ground2:#1c2620; --ao-bg:#15344f; --ao-ink:#8cc4ff; --daidai-bg:#3f2f10; --daidai-ink:#ffc266;
+    --midori-bg:#17382a; --locked:#1e2521;
+  }
+}
+*{box-sizing:border-box;}
+html{font-size:24px;}
+html,body{margin:0; padding:0;}
+body{
+  background-color:var(--ground);
+  /* うすい 水玉＝紙の 手ざわり（動かない・1色） */
+  background-image:-webkit-radial-gradient(var(--ground2) 14%, rgba(255,255,255,0) 15%);
+  background-image:radial-gradient(var(--ground2) 14%, rgba(255,255,255,0) 15%);
+  background-size:44px 44px;
+  color:var(--ink);
+  font-family:"Hiragino Maru Gothic ProN","HiraMaruProN-W4","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  font-size:0.92rem; line-height:1.6; font-weight:bold;
+  -webkit-text-size-adjust:100%; -webkit-user-select:none; user-select:none;
+  -webkit-tap-highlight-color:rgba(0,0,0,0); -webkit-touch-callout:none;
+}
+h1{font-size:1.33rem; margin:4px 0 2px; line-height:1.3; letter-spacing:0.02em;}
+h2{font-size:1.08rem; margin:8px 0; line-height:1.3;}
+p{margin:6px 0;}
+.note{color:var(--ink-soft); font-size:0.67rem; font-weight:normal;}
+
+/* ---- 場面の 切りかえ＝ふわっと 出る（0.22秒・1回）。濃さだけ 変える（はみだしを 作らない） ---- */
+.screen{ -webkit-animation:ku-in 0.22s ease-out 1; animation:ku-in 0.22s ease-out 1; }
+/* 場面には transform を 掛けない＝中の かさねる 枠（position:fixed の ずかんの 大きな 絵）の 基準が 画面から 場面へ 変わって しまうため */
+@-webkit-keyframes ku-in{0%{opacity:0;}100%{opacity:1;}}
+@keyframes ku-in{0%{opacity:0;}100%{opacity:1;}}
+@-webkit-keyframes ku-pop{0%{opacity:0; -webkit-transform:scale(0.94);}100%{opacity:1; -webkit-transform:scale(1);}}
+@keyframes ku-pop{0%{opacity:0; transform:scale(0.94);}100%{opacity:1; transform:scale(1);}}
+
+/* ---- ボタン＝立体（下の ふち が 濃い）。押すと 沈む。色は 役割で 決める：あお＝すすむ／はい色＝もどる・やめる／だいだい＝きめる ---- */
+button{
+  font-family:inherit; font-size:0.92rem; font-weight:bold; line-height:1.3; letter-spacing:0.02em;
+  -webkit-appearance:none; appearance:none; border:0; border-radius:var(--ku-r-s);
+  padding:12px 22px 16px; min-height:64px; color:var(--on-accent); background:var(--ao); cursor:pointer;
+  -webkit-box-shadow:inset 0 -6px 0 rgba(0,0,0,0.2), 0 3px 0 rgba(60,40,10,0.12);
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,0.2), 0 3px 0 rgba(60,40,10,0.12);
+  touch-action:manipulation; vertical-align:middle;
+}
+button.sub{background:var(--nashi);}
+button.go{background:var(--daidai); color:var(--on-daidai);}
+button.small{font-size:0.67rem; min-height:48px; padding:8px 16px 12px; border-radius:14px;
+  -webkit-box-shadow:inset 0 -4px 0 rgba(0,0,0,0.2), 0 2px 0 rgba(60,40,10,0.12); box-shadow:inset 0 -4px 0 rgba(0,0,0,0.2), 0 2px 0 rgba(60,40,10,0.12);}
+button.big{font-size:1.17rem; min-height:76px; padding:14px 44px 20px; border-radius:var(--ku-r);}
+button[disabled]{opacity:0.45;}
+/* 押した 手ごたえ（K26）＝ふれた しゅんかんに 沈んで ちぢみ（0.05秒）、はなすと 行き過ぎて 戻る（0.22秒） */
+button,.choice,.ku-tap{
+  -webkit-transition:-webkit-transform 0.22s cubic-bezier(0.34,1.56,0.64,1), -webkit-box-shadow 0.22s ease;
+  transition:transform 0.22s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.22s ease;
+}
+.press{
+  -webkit-transform:translateY(3px) scale(0.94); transform:translateY(3px) scale(0.94);
+  -webkit-transition-duration:0.05s; transition-duration:0.05s;
+}
+button.press{-webkit-box-shadow:inset 0 -2px 0 rgba(0,0,0,0.2), 0 0 0 rgba(60,40,10,0.12); box-shadow:inset 0 -2px 0 rgba(0,0,0,0.2), 0 0 0 rgba(60,40,10,0.12);}
+/* ボタンの 中の 絵（KU.decorate が data-ic の 名前で 入れる） */
+.ku-ic{display:inline-block; width:1.15em; height:1.15em; vertical-align:-0.22em; margin-right:0.3em;}
+.ku-ic svg{display:block; width:100%; height:100%;}
+.ku-ic.only{margin-right:0;}
+
+/* ---- カード（紙）---- */
+.ku-card,.qbox,.res,.story,.egg-row,.grown{
+  background:var(--card); border:3px solid var(--line); border-radius:var(--ku-r);
+  -webkit-box-shadow:0 5px 0 var(--line-d); box-shadow:0 5px 0 var(--line-d);
+}
+
+/* ---- 上の 帯（もどる・すすみぐあい・よむ）---- */
+.head{overflow:hidden; padding-bottom:4px;}
+.head h1{float:left;}
+.head .right{float:right; margin-top:4px;}
+.qbar{overflow:hidden; font-size:0.67rem; color:var(--ink-soft); min-height:52px;}
+.qbar > span{display:inline-block; margin:12px 10px 0 0; vertical-align:top;}
+/* すすみぐあいの 玉（KU.dots）＝おわった 問題は ぬり、いまの 問題は 大きい わ、これからは うすい わ */
+.ku-dots{display:inline-block; margin:9px 12px 0 4px; vertical-align:top; white-space:nowrap; line-height:0;}
+.ku-dots i{display:inline-block; width:22px; height:22px; margin:5px 4px; border-radius:50%; background:var(--paper); border:4px solid var(--line-d); vertical-align:middle;}
+.ku-dots i.done{background:var(--ao); border-color:var(--ao-d);}
+.ku-dots i.now{width:30px; height:30px; margin:1px 2px; background:var(--ki); border-color:var(--daidai);}
+.ku-dots.many i{width:14px; height:14px; margin:9px 2px; border-width:3px;}
+.ku-dots.many i.now{width:22px; height:22px; margin:5px 1px;}
+
+/* ---- もんだい と えらぶ カード ---- */
+.qbox{padding:12px; margin:8px 0; text-align:center;}
+.qtext{font-size:1rem; font-weight:bold; margin:2px 0 8px; word-break:keep-all; line-height:1.45;}
+.choices{display:-webkit-flex; display:flex; -webkit-flex-wrap:wrap; flex-wrap:wrap; -webkit-justify-content:center; justify-content:center; margin-top:6px;}
+.choice{
+  width:46%; max-width:210px; margin:1.5%; background:var(--card); border:5px solid var(--line-d); border-radius:var(--ku-r);
+  padding:8px 8px 4px; text-align:center; cursor:pointer; position:relative;
+  -webkit-box-shadow:0 6px 0 var(--line-d); box-shadow:0 6px 0 var(--line-d);
+}
+.choice.press{-webkit-box-shadow:0 2px 0 var(--line-d); box-shadow:0 2px 0 var(--line-d);}
+.choice canvas{display:block; margin:0 auto; max-width:100%;}
+.choice .mark{font-size:0.75rem; min-height:1.5em; line-height:1.5; font-weight:bold; white-space:nowrap;}
+.choice.right{border-color:var(--ao); background:var(--ao-bg); -webkit-box-shadow:0 6px 0 var(--ao-d); box-shadow:0 6px 0 var(--ao-d);
+  -webkit-animation:ku-hop 0.45s ease-out 1; animation:ku-hop 0.45s ease-out 1;}
+.choice.right .mark{color:var(--ao-ink);}
+.choice.wrong{border-color:var(--daidai); background:var(--daidai-bg); -webkit-box-shadow:0 6px 0 var(--daidai-d); box-shadow:0 6px 0 var(--daidai-d);
+  -webkit-animation:ku-nod 0.4s ease-out 1; animation:ku-nod 0.4s ease-out 1;}
+.choice.wrong .mark{color:var(--daidai-ink);}
+/* せいかい＝その場で 小さく はずむ（K27）。ちがう＝小さく 1回 かしげる（ゆれ・点滅は しない） */
+@-webkit-keyframes ku-hop{0%{-webkit-transform:scale(1);}35%{-webkit-transform:scale(1.07) translateY(-6px);}70%{-webkit-transform:scale(0.98);}100%{-webkit-transform:scale(1);}}
+@keyframes ku-hop{0%{transform:scale(1);}35%{transform:scale(1.07) translateY(-6px);}70%{transform:scale(0.98);}100%{transform:scale(1);}}
+@-webkit-keyframes ku-nod{0%{-webkit-transform:rotate(0);}40%{-webkit-transform:rotate(-2.5deg);}100%{-webkit-transform:rotate(0);}}
+@keyframes ku-nod{0%{transform:rotate(0);}40%{transform:rotate(-2.5deg);}100%{transform:rotate(0);}}
+
+/* ---- ことばの 帯（せいかい・ヒント）＝色＋左の しるし（KU.say が 形を 入れる。class は 各アプリの msg good／warn の まま）---- */
+.msg{text-align:center; font-size:0.83rem; min-height:1.6em; margin:8px 0; line-height:1.45; border-radius:var(--ku-r-s); padding:6px 12px; word-break:keep-all;}
+.msg.good{color:var(--ao-ink); background:var(--ao-bg); border:3px solid var(--ao);}
+.msg.warn{color:var(--daidai-ink); background:var(--daidai-bg); border:3px solid var(--daidai);}
+.msg.good:before{content:"\2713\00a0";}
+.msg.warn:before{content:"\ff01\00a0";}
+.playfoot{text-align:center;}
+/* つぎへ＝こたえた あとの 主役。出た ときに 2回だけ はずんで 知らせる（止まらない 動きは 入れない） */
+#next-btn{font-size:1.17rem; min-height:76px; padding:14px 48px 20px; border-radius:var(--ku-r); background:var(--daidai); color:var(--on-daidai);
+  -webkit-animation:ku-nudge 0.6s ease-out 2; animation:ku-nudge 0.6s ease-out 2;}
+@-webkit-keyframes ku-nudge{0%{-webkit-transform:scale(1);}40%{-webkit-transform:scale(1.06);}100%{-webkit-transform:scale(1);}}
+@keyframes ku-nudge{0%{transform:scale(1);}40%{transform:scale(1.06);}100%{transform:scale(1);}}
+#next-btn.press{-webkit-animation:none; animation:none;}
+
+/* ---- 制限時間の ぼう＝長さ＋のこりの 数（色だけに たよらない）---- */
+.tbar{position:relative; height:26px; margin:6px auto 0; max-width:640px; background:var(--paper); border:3px solid var(--line-d); border-radius:13px; overflow:hidden;}
+.tbar-fill{position:absolute; left:0; top:0; bottom:0; width:100%; background:var(--midori); -webkit-transition:width 0.25s linear; transition:width 0.25s linear;}
+.tbar.mid .tbar-fill{background:var(--daidai);}
+.tbar.low .tbar-fill{background:var(--shu);}
+.tbar-txt{position:relative; display:block; text-align:center; font-size:0.63rem; font-weight:bold; line-height:20px; color:var(--ink);}
+
+/* ---- けっか ---- */
+.res{padding:16px; text-align:center;}
+.res button{margin:8px 8px;}
+.stars{font-size:1.9rem; letter-spacing:6px; color:var(--daidai); line-height:1.2; text-shadow:0 3px 0 rgba(160,90,0,0.25);}
+/* そだつ ぼう（KU.meter）＝あと どれだけで つぎに なるかを 長さで 見せる */
+.ku-meter{position:relative; height:28px; background:var(--paper); border:3px solid var(--line-d); border-radius:14px; overflow:hidden;}
+.ku-meter b{position:absolute; left:0; top:0; bottom:0; width:0; background:var(--midori); border-radius:0 11px 11px 0; -webkit-transition:width 0.6s ease-out; transition:width 0.6s ease-out;}
+.ku-meter span{position:relative; display:block; text-align:center; font-size:0.63rem; line-height:22px; color:var(--ink);}
+
+/* ---- ずかん ---- */
+.zlist{overflow:hidden;}
+.zcard{float:left; background:var(--card); border:3px solid var(--line); border-radius:14px; text-align:center;
+  -webkit-box-shadow:0 3px 0 var(--line-d); box-shadow:0 3px 0 var(--line-d);}
+button.zcard{min-height:0; color:var(--ink); font-weight:bold; line-height:inherit; background:var(--card); border-color:var(--ki-d);
+  -webkit-box-shadow:0 3px 0 var(--ki-d); box-shadow:0 3px 0 var(--ki-d);}
+button.zcard.press{-webkit-box-shadow:0 1px 0 var(--ki-d); box-shadow:0 1px 0 var(--ki-d);}
+.zcard.none{color:var(--nashi); background:var(--locked); border-style:dashed; -webkit-box-shadow:none; box-shadow:none;}
+.zcard.none canvas,.zcard.none img{opacity:0.3;}
+.zbig{position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(40,28,10,0.55); z-index:40;}
+.zbig-in{position:absolute; left:4%; right:4%; top:5%; bottom:5%; background:var(--card); border:4px solid var(--ki-d); border-radius:28px; padding:16px; overflow:hidden;
+  -webkit-animation:ku-pop 0.2s ease-out 1; animation:ku-pop 0.2s ease-out 1;}
+.zb-name{font-size:1.08rem; font-weight:bold; line-height:1.3; margin:6px 0 14px; padding:6px 14px; border-radius:14px; background:var(--ki); color:var(--on-ki); word-break:break-all;}
+.zb-text{font-size:0.92rem; line-height:1.65; color:var(--ink); font-weight:normal;}
+.zb-text p{margin:0 0 12px; padding-left:1em; text-indent:-1em;}
+
+/* ---- おとなのひと（大人の 画面＝小さい 字・ふつうの 太さ・立体に しない）---- */
+.grown{padding:10px 14px; font-size:0.58rem; line-height:1.4; font-weight:normal; -webkit-box-shadow:none; box-shadow:none;}
+.grown table{border-collapse:collapse; width:100%; margin:6px 0;}
+.grown th,.grown td{border:1px solid var(--line-d); padding:2px 6px; text-align:left;}
+.grown input,.grown select{font-family:inherit; font-size:0.67rem; padding:4px; border:1px solid var(--line-d); border-radius:8px; width:100%; color:var(--ink); background:var(--paper);}
+.grown label{display:block; margin-top:4px;}
+.grown h3{margin:4px 0; font-size:0.67rem;}
+.grown ul{margin:4px 0; padding-left:1.2em;}
+.grown p{margin:4px 0;}
+#scr-grown button{min-height:0; padding:8px 14px 10px; font-size:0.63rem; border-radius:10px; -webkit-box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18); box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18);}
+#reset-2{background:var(--murasaki);}
+
+/* ---- エラーの 帯（K30）---- */
+.err-band,#err-band{position:fixed; left:0; right:0; bottom:0; z-index:9999; background:var(--daidai-bg); color:var(--ink); border-top:4px solid var(--daidai); padding:8px 14px; text-align:left;}
+.err-band .err-1,#err-band .err-1{font-size:0.83rem; font-weight:bold;}
+.err-band .err-2,#err-band .err-2{font-size:0.5rem; font-weight:normal; color:var(--ink-soft); word-break:break-all; line-height:1.3;}
+
+/* ---- こたえた あとの 飾り（KU.sparkle・KU.confetti・KU.float）＝画面に かさねる 層。さわれない・はみださない ---- */
+#ku-fx{position:fixed; left:0; top:0; right:0; bottom:0; overflow:hidden; pointer-events:none; z-index:60;}
+/* 粒と 紙ふぶきは transition で 動かす（行き先は kidui.js が あとから 入れる。keyframes の 中で 変数を 使わない＝古い Safari でも 同じ） */
+.ku-p{position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; opacity:1;
+  -webkit-transform:translate(0,0) scale(0.4); transform:translate(0,0) scale(0.4);
+  -webkit-transition:-webkit-transform 0.6s ease-out, opacity 0.6s ease-in; transition:transform 0.6s ease-out, opacity 0.6s ease-in;}
+.ku-c{position:absolute; top:-24px; width:12px; height:18px; border-radius:3px; opacity:1;
+  -webkit-transition:-webkit-transform 2.4s linear, opacity 0.4s linear 2s; transition:transform 2.4s linear, opacity 0.4s linear 2s;}
+.ku-f{position:absolute; font-size:1.25rem; font-weight:bold; color:var(--ao-ink); white-space:nowrap; opacity:0; text-shadow:0 2px 0 var(--paper), 2px 0 0 var(--paper), -2px 0 0 var(--paper), 0 -2px 0 var(--paper);
+  -webkit-animation:ku-f 0.9s ease-out 1; animation:ku-f 0.9s ease-out 1;}
+@-webkit-keyframes ku-f{0%{opacity:0; -webkit-transform:translate(-50%,0) scale(0.6);}20%{opacity:1; -webkit-transform:translate(-50%,-14px) scale(1.1);}100%{opacity:0; -webkit-transform:translate(-50%,-70px) scale(1);}}
+@keyframes ku-f{0%{opacity:0; transform:translate(-50%,0) scale(0.6);}20%{opacity:1; transform:translate(-50%,-14px) scale(1.1);}100%{opacity:0; transform:translate(-50%,-70px) scale(1);}}
+/* ほし＝1つずつ ぽん と 出る（KU.stars） */
+.ku-star{display:inline-block; -webkit-animation:ku-star 0.35s cubic-bezier(0.34,1.56,0.64,1) 1 backwards; animation:ku-star 0.35s cubic-bezier(0.34,1.56,0.64,1) 1 backwards;}
+.ku-star.off{color:var(--line-d); text-shadow:none;}
+@-webkit-keyframes ku-star{0%{opacity:0; -webkit-transform:scale(0.2) rotate(-40deg);}100%{opacity:1; -webkit-transform:scale(1) rotate(0);}}
+@keyframes ku-star{0%{opacity:0; transform:scale(0.2) rotate(-40deg);}100%{opacity:1; transform:scale(1) rotate(0);}}
+</style>
+<style>
+  /* ===== つよくなるオセロ の 画面（v10＝見た目の 作りかえ。共通の 見た目は 上の KIDUI、ここは 並べ方と オセロの 色）=====
+     紙＝うすい きみどり。盤＝こい みどり と 木の わく（いちばん 目立つ＝主役）。
+     ばんと いしの いろは 暗い画面設定でも変えない＝オセロの くろ・しろ が入れ替わると ゲームそのものが読めなくなるため。
+     正誤・かちまけ は 色だけに たよらない（ことば・記号・形を いっしょに 出す）。 */
   :root{
     color-scheme: light dark;
-    --ground:#fbfaf7; --card:#ffffff; --card2:#f2f4f6; --locked:#f1f1ef;
-    --ink:#1b1b1b; --ink-soft:#55606b; --line:#d6d8dc;
-    --ao:#0072B2; --ryokuao:#009E73; --ryokuao-dark:#00654a;
-    --daidai:#E69F00; --daidai-ink:#8a5a00; --murasaki:#CC79A7; --mizu:#56B4E9;
-    --daidai-bg:#fdf3e2; --ao-bg:#eaf3fa;
-    --nashi:#9aa5ae; --on-accent:#ffffff;
-    --kuro:#141414; --shiro:#fdfdfb;
-    --press:rgba(255,255,255,0.22); --veil:rgba(20,20,20,0.55);
-    --sheen-light:rgba(255,255,255,0.18); --sheen-dark:rgba(0,0,0,0.20);
+    --ground:#eef5dc; --ground2:#e0edc4;
+    --ban:#1f7d4a; --ban-d:#14603a; --ban-line:#145c35; --wood:#a8763f; --wood-d:#714b20; --logo:#1d6b3f;
+    --kuro:#1b1b1b; --shiro:#fdfdfb; --kuro-ink:#ffffff; --shiro-ink:#2a2420;
+    --hi:rgba(255,255,255,0.16); --lo:rgba(0,0,0,0.14); --drop:rgba(0,0,0,0.32);
+    --press:rgba(255,255,255,0.26); --veil:rgba(40,28,10,0.55); --clear:rgba(255,255,255,0);
     --track:#e6e6e2;
     /* イエローカード＝いろ だけに たよらない（ふちの こい線と「！」と まい数の文を いっしょに出す） */
     --kiiro:#F0E442; --kiiro-edge:#6b6400; --kiiro-ink:#1b1b1b;
   }
+  /* 暗い 画面の 設定（新しい 端末で 開いた とき）＝紙と 字だけ 切りかえる。
+     盤・いし・カード・ボタンの 色は わざと 明るい 画面と 同じ 値に してある（くろ と しろ が 入れかわると 読めなくなるため）。
+     息子の iPad（iOS 10）には 暗い 画面が 無い＝ふだん 見るのは 明るい 色 */
   @media (prefers-color-scheme: dark){
     :root{
-      --ground:#14191f; --card:#1c232b; --card2:#232c36; --locked:#232830;
-      --ink:#e8edf2; --ink-soft:#a7b4c0; --line:#38434e;
-      --ao:#56B4E9; --daidai:#f2b544; --daidai-ink:#f2b544; --murasaki:#e9a3c8;
-      --daidai-bg:#3d3010; --ao-bg:#12354a;
-      --nashi:#5b6672; --on-accent:#10151a;
-      --track:#2b333c;
-      /* ここから下の6つは わざと 明るい画面と同じ値にしてある。
-         オセロの ばん と いし の いろを 暗い画面で入れ替えると、
-         くろ と しろ が どちらか 分からなくなり、ゲームそのものが読めなくなるため。
-         （機械の検査が「再定義されていない」と言うので、同じ値を明に書いて意図を残す） */
-      --ryokuao:#009E73; --kuro:#141414; --shiro:#fdfdfb; --mizu:#56B4E9;
-      --press:rgba(255,255,255,0.22); --veil:rgba(20,20,20,0.55);
-      /* カードの いろも 暗い画面で 変えない＝「きいろい カード」が 見わけの 目じるしのため */
+      --ink:#eef1ec; --ink-soft:#b3bdb4; --line:#3b4640; --line-d:#2c352f; --card:#232b27; --paper:#2d3731;
+      --ground:#161d19; --ground2:#1c2620; --ao-bg:#15344f; --ao-ink:#8cc4ff; --daidai-bg:#3f2f10; --daidai-ink:#ffc266;
+      --locked:#1e2521; --track:#2b333c; --logo:#8fd6a4;
+      --ao:#2e86de; --ao-d:#1f64ad; --daidai:#ff9f1a; --daidai-d:#d47a00; --on-daidai:#4a2a00;
+      --murasaki:#9b6ce3; --murasaki-d:#7449b8; --ki:#ffd33d; --ki-d:#d9a800; --on-ki:#4a3a00; --midori:#34b36a;
+      --nashi:#8f9aa5; --nashi-d:#6b7681; --on-accent:#ffffff;
+      --ban:#1f7d4a; --ban-d:#14603a; --ban-line:#145c35; --wood:#a8763f; --wood-d:#714b20;
+      --kuro:#1b1b1b; --shiro:#fdfdfb; --kuro-ink:#ffffff; --shiro-ink:#2a2420;
+      --hi:rgba(255,255,255,0.16); --lo:rgba(0,0,0,0.14); --drop:rgba(0,0,0,0.32);
+      --press:rgba(255,255,255,0.26); --veil:rgba(40,28,10,0.55); --clear:rgba(255,255,255,0);
       --kiiro:#F0E442; --kiiro-edge:#6b6400; --kiiro-ink:#1b1b1b;
     }
   }
-  *{box-sizing:border-box;}
-  html,body{margin:0; padding:0;}
-  body{
-    background:var(--ground); color:var(--ink);
-    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
-    font-size:20px; line-height:1.7;
-    -webkit-text-size-adjust:100%;
-    -webkit-user-select:none; user-select:none;
-    -webkit-tap-highlight-color:rgba(0,0,0,0);
-  }
-  .screen{padding:10px 14px 24px;}
-  h1{font-size:26px; margin:0; padding:0;}
-  h2{font-size:22px; margin:6px 0;}
-  h3{font-size:19px; margin:14px 0 4px; border-left:8px solid var(--ao); padding-left:8px;}
-  p{margin:6px 0;}
-  button{
-    font-family:inherit; font-size:20px; -webkit-appearance:none; appearance:none;
-    border:0; border-radius:10px; padding:12px 18px;
-    color:var(--on-accent); background:var(--ao);
-    cursor:pointer; min-height:56px;
-  }
-  button.sub{background:var(--nashi);}
+  html{font-size:24px;}
+  body{color:var(--ink); background-color:var(--ground);}
+  .screen{padding:8px 14px 4px; overflow:hidden;}
+  .note{color:var(--ink-soft); font-size:0.54rem; font-weight:normal; line-height:1.35;}
 
-  /* ---- あたま ---- */
-  .head{overflow:hidden; padding-bottom:4px;}
-  .head h1{float:left;}
-  #grown-btn{float:right; font-size:15px; min-height:0; padding:6px 12px; background:var(--nashi);}
-  .help{clear:both; color:var(--ink-soft); font-size:16px; margin:2px 0 10px;}
-  .help.small{font-size:14px;}
-  #map-back,#mode-back{float:left; font-size:15px; min-height:0; padding:6px 12px;
-    margin-right:10px; background:var(--nashi);}
+  /* ---- おうちのひと の いりぐち（大人だけ・3びょう ながおし）＝わざと 目立たせない ---- */
+  .grown-in{float:right; text-align:right;}
+  .grown-in .note{margin:2px 2px 0;}
+  #mode-grown,#grown-btn{background:var(--clear); color:var(--ink-soft); font-weight:normal; font-size:0.54rem; min-height:40px; padding:6px 12px;
+    -webkit-box-shadow:none; box-shadow:none; border:2px solid var(--line-d);}
 
-  /* ---- はじめの がめん＝あそびかたを えらぶ ---- */
-  #mode-pick{clear:both;}
-  #mode-pick button{
-    display:block; width:100%; margin:14px 0 0; padding:20px 18px;
-    font-size:26px; text-align:left; min-height:0;
-  }
-  #mode-pick button.sub{background:var(--ryokuao);}
-  .mode-note{color:var(--ink-soft); font-size:16px; margin:6px 0 0; padding:0 4px;}
+  /* ---- はじめの がめん＝あそびかたを 絵＋なまえ の 大きな タイルで えらぶ ---- */
+  #scr-mode .head h1{font-size:1.5rem; color:var(--logo); letter-spacing:0.04em; margin:6px 0 0;}
+  #mode-ver{float:left; margin:24px 0 0 12px;}
+  #mode-help{clear:both; text-align:center; font-size:1.08rem; margin:22px 0 14px;}
+  #mode-pick{text-align:center;}
+  .tile{display:inline-block; width:390px; height:330px; margin:0 14px; padding:24px 10px 30px; border-radius:30px; font-size:1.33rem; line-height:1.3; vertical-align:top;
+    -webkit-box-shadow:inset 0 -10px 0 rgba(0,0,0,0.2), 0 5px 0 rgba(60,40,10,0.12); box-shadow:inset 0 -10px 0 rgba(0,0,0,0.2), 0 5px 0 rgba(60,40,10,0.12);}
+  .tile .gi{display:block; width:190px; height:190px; margin:0 auto 18px;}
+  .tile .gi svg{display:block; width:100%; height:100%;}
+  .tile b{display:block; white-space:nowrap;}
+  #mode-solo{background:var(--ao);}
+  #mode-duo{background:var(--murasaki);}
 
   /* ---- れべるの ちず ---- */
+  .qbar{overflow:hidden; min-height:56px;}
+  .qbar > button{float:left; margin:0 12px 0 0;}
+  .qbar > h2{float:left; margin:10px 0 0; font-size:1.08rem;}
+  .subbar{overflow:hidden; margin:2px 0 6px; min-height:34px;}
+  #map-help{float:left; margin:4px 0 0 4px; font-size:0.75rem; color:var(--ink-soft);}
+  #map-meter{float:right; width:330px; margin-top:2px;}
   #map-grid{overflow:hidden;}
-  .lv{
-    float:left; width:19%; margin:0 0.5% 8px; padding:8px 4px; text-align:center;
-    background:var(--card); border:3px solid var(--line); border-radius:12px;
-  }
-  .lv.open{border-color:var(--ryokuao); cursor:pointer;}
-  .lv.done{background:var(--ao-bg); border-color:var(--ao);}
-  .lv.locked{color:var(--nashi); background:var(--locked);}
-  .lv-no{font-size:22px; font-weight:bold;}
-  .lv-name{font-size:15px; line-height:1.3; min-height:2.6em;}
-  .lv-marks{font-size:18px;}
-  .lv-marks .m{display:inline-block; width:1.4em; color:var(--nashi);}
-  .lv-marks .m.on{color:var(--ao); font-weight:bold;}
-  #map-stamps{clear:both; padding-top:8px;}
-  .stamp-title{font-size:16px; color:var(--ink-soft);}
-  .stamp{
-    display:inline-block; margin:3px 6px 3px 0; padding:3px 10px; font-size:16px;
-    color:var(--daidai-ink);
-    background:var(--daidai-bg); border:1px solid var(--daidai); border-radius:20px;
-  }
-  .stamp.none{background:none; border:0; color:var(--ink-soft);}
+  .lv{float:left; width:19%; height:104px; margin:0 0.5% 10px; padding:4px 4px 0; text-align:center; position:relative;
+      background:var(--card); border:4px solid var(--line-d); border-radius:var(--ku-r);
+      -webkit-box-shadow:0 5px 0 var(--line-d); box-shadow:0 5px 0 var(--line-d);}
+  .lv.open{border-color:var(--ban); cursor:pointer; -webkit-box-shadow:0 6px 0 var(--ban-d); box-shadow:0 6px 0 var(--ban-d);}
+  .lv.done{background:var(--ao-bg); border-color:var(--ao); -webkit-box-shadow:0 6px 0 var(--ao-d); box-shadow:0 6px 0 var(--ao-d);}
+  .lv.locked{color:var(--nashi); background:var(--locked); border-style:dashed; -webkit-box-shadow:none; box-shadow:none;}
+  .lv.press{-webkit-box-shadow:0 2px 0 var(--ban-d); box-shadow:0 2px 0 var(--ban-d);}
+  .lv-no{position:absolute; left:10px; top:2px; font-size:1.08rem; line-height:1.3;}
+  .lv-name{font-size:0.75rem; line-height:1.25; margin:30px 0 0; white-space:nowrap; overflow:hidden;}
+  .lv.locked .lv-name{font-size:0.63rem; font-weight:normal;}
+  /* くろで かった・しろで かった＝いしの 形の 中に ✓（かつまでは うすい いし） */
+  .lv-marks{position:absolute; right:8px; top:6px; line-height:0;}
+  .lv-marks .m{display:inline-block; width:24px; height:24px; margin-left:4px; border-radius:50%; font-size:0.54rem; line-height:22px; text-align:center;
+      border:2px solid var(--ink-soft); color:var(--clear); opacity:0.35;}
+  .lv-marks .m.b{background:var(--kuro);}
+  .lv-marks .m.w{background:var(--shiro);}
+  .lv-marks .m.on{opacity:1;}
+  .lv-marks .m.b.on{color:var(--kuro-ink);}
+  .lv-marks .m.w.on{color:var(--shiro-ink);}
+  .lv.locked .lv-marks{display:none;}
+  #map-stamps{clear:both; padding-top:2px; white-space:nowrap; overflow:hidden;}
+  .stamp-title{display:inline-block; font-size:0.67rem; color:var(--ink-soft); margin-right:8px;}
+  .stamp{display:inline-block; margin:2px 6px 2px 0; padding:2px 12px; font-size:0.67rem; color:var(--on-ki);
+         background:var(--ki); border:2px solid var(--ki-d); border-radius:16px;}
+  .stamp.none{background:var(--clear); border:0; color:var(--ink-soft); font-weight:normal;}
 
-  /* ---- ばん ---- */
-  #scr-game{overflow:hidden;}
-  /* 余白を持たない入れもの＝ここの はば を測って ばん の大きさを決める（ui.js の layout） */
+  /* ---- いろを えらぶ まど（盤の みどりの 上に その いろの 大きな いし＝見た目で わかる） ---- */
+  .veil{position:fixed; left:0; top:0; width:100%; height:100%; background:var(--veil); z-index:50; overflow:auto;}
+  .box{background:var(--card); color:var(--ink); max-width:560px; margin:8% auto; padding:16px 20px 20px; border:4px solid var(--line); border-radius:28px;
+       -webkit-box-shadow:0 6px 0 var(--line-d); box-shadow:0 6px 0 var(--line-d); text-align:center;}
+  #pick .box{max-width:700px; margin:70px auto 0;}
+  #pick .box > button.small{float:left;}
+  #pick-title{font-size:1rem; margin:8px 0 18px 0; line-height:1.4;}
+  .pickrow{clear:both;}
+  .pickbtn{display:inline-block; width:290px; height:230px; margin:0 12px; padding:16px 8px 22px; font-size:1.17rem; border-radius:28px;
+    background:var(--ban); color:var(--kuro-ink);}
+  .pickbtn .disc{display:block; width:116px; height:116px; margin:2px auto 14px; border-radius:50%;}
+  #pick-black .disc{background:var(--kuro); -webkit-box-shadow:inset 0 -8px 0 var(--hi), 0 5px 0 var(--drop); box-shadow:inset 0 -8px 0 var(--hi), 0 5px 0 var(--drop);}
+  #pick-white .disc{background:var(--shiro); -webkit-box-shadow:inset 0 -8px 0 var(--lo), 0 5px 0 var(--drop); box-shadow:inset 0 -8px 0 var(--lo), 0 5px 0 var(--drop);}
+  /* たいきょくを やめる ききかえし */
+  #quit .box{margin-top:150px;}
+  #quit-ask{font-size:1.08rem; margin:10px 0 18px;}
+  #quit .box button{margin:0 10px;}
+
+  /* ---- たいきょく＝ひだり：やめる・だれの ばん・いしの かず／みぎ：ばん（いちばん 大きく）---- */
+  #scr-game{padding:4px 14px 0;}
   #game-row{overflow:hidden; padding:0; margin:0;}
-  #board-wrap{position:relative; margin:0 12px 10px 0;}
-  #board{position:relative; background:var(--ryokuao); border:4px solid var(--ryokuao-dark);
-         border-radius:6px;}
-  .cell{position:absolute; border:1px solid var(--ryokuao-dark);}
+  #board-wrap{position:relative;}
+  /* ばん＝こい みどり ＋ 木の わく（わくの 太さは ui.js の layout の FRAME と 同じ） */
+  #board{position:relative; background:var(--ban); border:7px solid var(--wood); border-radius:12px;
+         -webkit-box-shadow:0 4px 0 var(--wood-d); box-shadow:0 4px 0 var(--wood-d);}
+  .cell{position:absolute; border:1px solid var(--ban-line);}
   .cell.press{background:var(--press);}
-  .st{
-    width:82%; height:82%; margin:9%; border-radius:50%; background:transparent;
-    -webkit-transition:background-color 0.12s linear; transition:background-color 0.12s linear;
-  }
-  .st.b{background:var(--kuro); box-shadow:inset 0 -3px 5px var(--sheen-light);}
-  .st.w{background:var(--shiro); box-shadow:inset 0 -3px 5px var(--sheen-dark);}
+  .hoshi{position:absolute; width:10px; height:10px; margin:-5px 0 0 -5px; border-radius:50%; background:var(--ban-line); pointer-events:none;}
+  .st{width:84%; height:84%; margin:8%; border-radius:50%; background:var(--clear);
+      -webkit-transition:background-color 0.12s linear; transition:background-color 0.12s linear;}
+  .st.b{background:var(--kuro); -webkit-box-shadow:inset 0 -5px 0 var(--hi), 0 3px 0 var(--drop); box-shadow:inset 0 -5px 0 var(--hi), 0 3px 0 var(--drop);}
+  .st.w{background:var(--shiro); -webkit-box-shadow:inset 0 -5px 0 var(--lo), 0 3px 0 var(--drop); box-shadow:inset 0 -5px 0 var(--lo), 0 3px 0 var(--drop);}
   .st.put{-webkit-animation:pop 0.22s ease-out; animation:pop 0.22s ease-out;}
   .st.flip{-webkit-animation:flip 0.2s ease-out; animation:flip 0.2s ease-out;}
   @-webkit-keyframes pop{from{-webkit-transform:scale(0.3);}to{-webkit-transform:scale(1);}}
   @keyframes pop{from{transform:scale(0.3);}to{transform:scale(1);}}
   @-webkit-keyframes flip{from{-webkit-transform:scaleX(0.1);}to{-webkit-transform:scaleX(1);}}
   @keyframes flip{from{transform:scaleX(0.1);}to{transform:scaleX(1);}}
-  /* たしかめ中に 子が えらんだ おく所＝橙の わく＋「?」（色だけに たよらない） */
-  .cell.target{box-shadow:inset 0 0 0 5px var(--daidai);}
+  /* たしかめ中に 子が えらんだ おく所＝橙の わく＋うすい 橙＋「?」（色だけに たよらない） */
+  .cell.target{background:var(--daidai-bg); -webkit-box-shadow:inset 0 0 0 6px var(--daidai); box-shadow:inset 0 0 0 6px var(--daidai);}
   .cell.target:after{content:'?'; position:absolute; left:0; right:0; top:50%;
-                     margin-top:-0.6em; text-align:center; font-size:36px; line-height:1.2em;
-                     font-weight:bold; color:var(--daidai);}
-  .cell.shake{-webkit-animation:shake 0.34s; animation:shake 0.34s;}
-  @-webkit-keyframes shake{
-    0%,100%{-webkit-transform:translateX(0);}
-    25%{-webkit-transform:translateX(-5px);}
-    75%{-webkit-transform:translateX(5px);}
-  }
-  @keyframes shake{
-    0%,100%{transform:translateX(0);}
-    25%{transform:translateX(-5px);}
-    75%{transform:translateX(5px);}
-  }
+                     margin-top:-0.6em; text-align:center; font-size:1.75rem; line-height:1.2em;
+                     font-weight:bold; color:var(--daidai-d);}
+  /* おけない 所＝1回だけ 小さく かしげる（ゆれ・点滅は しない＝KIDUI D7。class の 名前は shake の まま） */
+  .cell.shake{-webkit-animation:ku-nod 0.4s ease-out 1; animation:ku-nod 0.4s ease-out 1;}
 
   /* ---- よこの しらせ ---- */
   #side{padding:0;}
-  .turn{font-size:23px; font-weight:bold; padding:8px 10px; border-radius:10px;
-        background:var(--ao-bg); color:var(--ao);}
-  .turn.ai{background:var(--daidai-bg); color:var(--daidai-ink);}
-  .cnt{margin:10px 0;}
-  .cnt-label{font-size:16px; color:var(--ink-soft);}
-  .cnt-row{line-height:0; padding:2px 0;}
-  /* 石の列＝ふちを くろ にも つける。暗い画面では くろい 石が 紙と 同じ色になって
-     見えなくなるため（数だけでなく 長さ でも 比べられるようにする・しげ裁定Q4） */
-  .dot{display:inline-block; width:11px; height:11px; margin:1px; border-radius:50%;
-       border:1px solid var(--line);}
+  #give-up{margin:0 0 12px;}
+  /* だれの ばん の ふだ（#turn に しぼる＝ふりかえりの 小さい ばんの .mc.turn と まざらない） */
+  #turn{position:relative; font-size:1.08rem; line-height:1.3; padding:14px 12px 14px 72px; min-height:80px; border-radius:var(--ku-r);
+        background:var(--ao-bg); color:var(--ao-ink); border:4px solid var(--ao);}
+  #turn:before{content:''; position:absolute; left:12px; top:50%; width:44px; height:44px; margin-top:-22px; border-radius:50%; border:3px solid var(--ink-soft);}
+  #turn.b:before{background:var(--kuro);}
+  #turn.w:before{background:var(--shiro);}
+  #turn.ai{background:var(--daidai-bg); color:var(--daidai-ink); border-color:var(--daidai);}
+  .cnt{margin:12px 0 0; padding:8px 12px 10px; background:var(--card); border:3px solid var(--line); border-radius:var(--ku-r-s);
+       -webkit-box-shadow:0 4px 0 var(--line-d); box-shadow:0 4px 0 var(--line-d); overflow:hidden;}
+  .cnt-label{float:left; font-size:0.75rem; line-height:1.4; margin-top:8px;}
+  .cnt-num{float:right; font-size:1.5rem; line-height:1.2; font-weight:bold;}
+  /* 石の列＝ふちを つける（暗い画面でも 見える）。数だけでなく 長さ でも 比べられる（しげ裁定Q4） */
+  .cnt-row{clear:both; line-height:0; padding:4px 0 0;}
+  .dot{display:inline-block; width:14px; height:14px; margin:2px; border-radius:50%; border:1px solid var(--ink-soft);}
   .dot.b{background:var(--kuro);}
   .dot.w{background:var(--shiro);}
-  .cnt-num{font-size:17px; color:var(--ink-soft);}
   /* 保存できないときの ひとこと（けっかの画面。空のときは 場所を とらない） */
   .saveng:empty{display:none;}
-  .saveng{margin:10px 0; padding:8px 12px; border-radius:10px; font-size:17px;
-          background:var(--daidai-bg); color:var(--daidai-ink); border:2px solid var(--daidai);}
+  .saveng{margin:8px 0; padding:6px 12px; border-radius:var(--ku-r-s); font-size:0.67rem;
+          background:var(--daidai-bg); color:var(--daidai-ink); border:3px solid var(--daidai);}
   /* ---- 盤の上の ふきだし（2026-09-24 しげ指示「警告は 盤に かぶせて出す」） ----
      押したマスの 反対がわ（.high＝上・.low＝下）に出す。指は とおす＝下の マスも 押せる */
-  .pop{position:absolute; left:10px; right:10px; z-index:5; pointer-events:none;
-       background:var(--card); color:var(--ink); border:4px solid var(--daidai);
-       border-radius:14px; padding:10px 16px;
-       box-shadow:0 4px 16px rgba(0,0,0,0.35);}
-  .pop.high{top:10px;}
-  .pop.low{bottom:10px;}
-  #pop-text{font-size:26px; font-weight:bold; color:var(--daidai-ink); margin:2px 0;}
-  #pop-how{font-size:19px; margin:4px 0 0;}
+  .pop{position:absolute; left:16px; right:16px; z-index:5; pointer-events:none;
+       background:var(--card); color:var(--ink); border:5px solid var(--daidai);
+       border-radius:var(--ku-r); padding:10px 18px 12px;
+       -webkit-box-shadow:0 6px 0 var(--daidai-d); box-shadow:0 6px 0 var(--daidai-d);}
+  .pop.high{top:18px;}
+  .pop.low{bottom:22px;}
+  #pop-text{font-size:1.08rem; font-weight:bold; color:var(--daidai-ink); margin:2px 0; line-height:1.4;}
+  #pop-text:before{content:'\ff01\00a0';}
+  #pop-how{font-size:0.75rem; margin:4px 0 0; line-height:1.45;}
   #pop-how:empty{display:none;}
   #rule-strip{padding:6px 0; line-height:0;}
-  .rs{display:inline-block; width:30px; height:30px; margin:2px; border-radius:50%;
-      border:2px solid var(--ryokuao-dark); background:var(--ryokuao);}
+  .rs{display:inline-block; width:40px; height:40px; margin:2px; border-radius:50%;
+      border:3px solid var(--ban-line); background:var(--ban);}
   .rs.b{background:var(--kuro);}
   .rs.w{background:var(--shiro);}
   /* ---- イエローカード（2026-09-24 しげ指示） ---- */
@@ -194,132 +413,158 @@
   .ycard.on{background:var(--kiiro); border:2px solid var(--kiiro-edge);
             -webkit-transform:rotate(-6deg); transform:rotate(-6deg);}
   .ycard.on:after{content:'!'; position:absolute; left:0; right:0; top:9px; text-align:center;
-                  font-size:20px; line-height:20px; font-weight:bold; color:var(--kiiro-ink);}
-  #give-up{background:var(--nashi); font-size:17px; min-height:0; padding:10px 14px;}
+                  font-size:0.83rem; line-height:20px; font-weight:bold; color:var(--kiiro-ink);}
 
-  /* ---- けっか ---- */
-  .res-head{font-size:30px; font-weight:bold; margin:4px 0 8px;}
-  .res-head.win{color:var(--ao);}
-  .res-head.lose{color:var(--murasaki);}
+  /* ---- けっか＝うえ：もどる／まけた ときは ひだり：かちまけ・ボタン、みぎ：ふりかえり ---- */
+  #scr-result .qbar{min-height:52px;}
+  #res-left{width:540px; margin:6px auto 0; padding:14px 18px 18px; text-align:center;}
+  #scr-result.rv .qbar{float:left; width:300px;}
+  #scr-result.rv #res-left{float:left; clear:left; width:300px; margin:0; padding:10px 12px 14px;}
+  .res-head{font-size:1.5rem; font-weight:bold; line-height:1.3; margin:0 0 4px;}
+  #scr-result.rv .res-head{font-size:0.92rem; white-space:nowrap;}
+  /* まけた ときは ほし（この あいてに かった いろ）を 出さない＝ふりかえり の 場所を とる */
+  #scr-result.rv #res-stars{display:none;}
+  /* まけた ときの 主役（だいだい）は ふりかえりの「つぎ」＝もういっかい は あお（1がめんに だいだいは 1つ・KIDUI D3） */
+  #scr-result.rv #res-again{font-size:0.92rem; min-height:68px; padding:12px 10px 16px; background:var(--ao); color:var(--on-accent);}
+  .res-head.win{color:var(--ao-ink);}
+  .res-head.lose{color:var(--murasaki-d);}
   .res-head.draw{color:var(--ink-soft);}
-  #res-counts{overflow:hidden;}
-  #res-counts .cnt{float:left; margin-right:28px;}
-  #res-praise{clear:both; font-size:20px; padding:8px 12px; background:var(--ao-bg);
-              color:var(--ao); border-radius:10px; display:inline-block;}
+  /* この あいてに くろで かった・しろで かった＝ほし 2つ（KU.stars で 1つずつ 出す） */
+  #res-stars{margin:0 0 4px;}
+  .rstar{display:inline-block; margin:0 14px; text-align:center; vertical-align:top;}
+  .rstar .stars{display:block; font-size:1.67rem; line-height:1.1;}
+  .rstar-l{display:block; font-size:0.67rem; color:var(--ink-soft);}
+  #res-counts{overflow:hidden; text-align:left;}
+  #res-counts .cnt{float:left; width:48%; margin:8px 1% 0;}
+  #scr-result.rv #res-counts .cnt{float:none; width:auto; margin:6px 0 0; padding:4px 10px 6px;}
+  #res-counts .dot{width:10px; height:10px; margin:1px;}
+  #scr-result.rv #res-counts .cnt-num{font-size:1.08rem;}
+  #res-praise{display:inline-block; font-size:0.83rem; padding:6px 14px; margin:10px 0 2px; background:var(--ao-bg);
+              color:var(--ao-ink); border:3px solid var(--ao); border-radius:var(--ku-r-s);}
+  #res-praise:before{content:'\2713\00a0';}
   #res-praise:empty{display:none;}   /* ほめる文を 出さない局で 空の わくを 残さない */
-  #res-judging{margin:12px 0;}
-  #judge-track{height:14px; background:var(--track); border-radius:7px; overflow:hidden;}
-  #judge-bar{height:14px; width:0; background:var(--mizu);}
-  /* けっかの画面＝よこに2つ。ひだり＝かち・まけと ボタン／みぎ＝ふりかえり（2026-12-14） */
-  #res-left{float:left; width:290px;}
-  #res-left .res-btns button{display:block; width:100%; margin:0 0 10px;}
-  #res-reason{float:left; width:690px; margin:4px 0 0 14px; padding:10px 12px;
-              border:2px solid var(--daidai);
-              background:var(--daidai-bg); border-radius:12px; color:var(--ink);}
-  #res-reason.plain{width:auto; max-width:690px;}
-  #rv-boardcol{float:left; width:332px;}
-  #rv-side{margin-left:344px;}
-  #res-mini{width:332px; line-height:0; background:var(--ryokuao);
-            border:3px solid var(--ryokuao-dark); border-radius:4px; margin:2px 0 4px;}
+  #scr-result.rv #res-praise{font-size:0.75rem;}
+  #res-judging{margin:10px 0;}
+  #judge-text{font-size:0.75rem; margin:2px 0;}
+  #judge-track{height:22px; background:var(--paper); border:3px solid var(--line-d); border-radius:11px; overflow:hidden;}
+  #judge-bar{height:16px; width:0; background:var(--ao);}
+  #res-unlock{font-size:0.92rem; font-weight:bold; color:var(--ao-ink); margin:8px 0 2px; line-height:1.4;}
+  #res-unlock:empty{display:none;}
+  #res-meter{margin:8px 0 4px;}
+  #res-again{display:block; width:100%; margin-top:12px;}
+
+  /* ふりかえり＝おく まえ → いしが かえる → あいての て を 1だんずつ（2026-12-14 しげ指示）。中の ことばと しくみは そのまま */
+  #res-reason{float:right; width:682px; padding:10px 12px; border:4px solid var(--daidai); background:var(--card); border-radius:var(--ku-r);
+              -webkit-box-shadow:0 5px 0 var(--daidai-d); box-shadow:0 5px 0 var(--daidai-d); color:var(--ink);}
+  #res-reason.plain{padding:16px 20px;}
+  #res-reason.plain #res-why{font-size:0.92rem;}
+  #rv-boardcol{float:left; width:380px;}
+  #rv-side{margin-left:392px;}
+  #res-mini{width:380px; line-height:0; background:var(--ban); border:6px solid var(--wood); border-radius:8px; margin:0 0 4px;}
   #res-mini.tap .mc{cursor:pointer;}
-  .mc{display:inline-block; width:40.75px; height:40.75px; border:1px solid var(--ryokuao-dark);
-      position:relative; vertical-align:top;}
+  .mc{display:inline-block; width:46px; height:46px; border:1px solid var(--ban-line); position:relative; vertical-align:top;}
   .mc.press{background:var(--press);}
   .mc.flip{background:var(--daidai-bg);}
   .mc.flip:before{content:''; position:absolute; left:3px; top:3px; right:3px; bottom:3px;
-      border:3px solid var(--daidai); border-radius:50%; z-index:1;}
+      border:4px solid var(--daidai); border-radius:50%; z-index:1;}
   .mc.best{background:var(--ao);}
   .mc.reply{background:var(--murasaki);}
   .mc.turn:after{-webkit-animation:turn 0.45s ease-out; animation:turn 0.45s ease-out;}
   @-webkit-keyframes turn{from{-webkit-transform:scaleX(0.05);} to{-webkit-transform:scaleX(1);}}
   @keyframes turn{from{transform:scaleX(0.05);} to{transform:scaleX(1);}}
-  #rv-step{font-size:17px; color:var(--ink-soft); margin:2px 0;}
-  #rv-say{font-size:20px; font-weight:bold; min-height:2.2em; line-height:1.45;}
-  #rv-nav button{min-height:48px; padding:8px 16px; margin:0 8px 8px 0; font-size:18px;}
-  #rv-acts button{min-height:48px; padding:8px 12px; margin:0 8px 8px 0; font-size:17px;}
-  #rv-acts button.sub{background:var(--nashi);}
-  #res-reason .help{margin:2px 0; clear:none;}   /* .help の clear で 右の らんが 盤の下へ 落ちないように */
-  #res-left .res-head{font-size:24px; line-height:1.4;}
-  /* 石の上の しるし＝石と おなじ色だと 見えない（2026-12-14 撮影で発見） */
-  .mc.b .bang{color:var(--shiro);}
-  .mc.w .bang{color:var(--kuro);}
-  #res-why{line-height:1.45;}
-  #res-next{line-height:1.45;}
-  .mc.b:after,.mc.w:after{
-    content:''; position:absolute; left:14%; top:14%; width:72%; height:72%; border-radius:50%;
-  }
+  .mc.b:after,.mc.w:after{content:''; position:absolute; left:12%; top:12%; width:76%; height:76%; border-radius:50%;}
   .mc.b:after{background:var(--kuro);}
   .mc.w:after{background:var(--shiro);}
   .mc.mark{background:var(--daidai);}
   .mc.taken{background:var(--murasaki);}
-  .bang{position:absolute; left:0; top:0; width:100%; height:100%; line-height:38px;
-        text-align:center; font-size:22px; font-weight:bold; color:var(--on-accent); z-index:2;}
-  #res-why{font-size:19px; font-weight:bold;}
-  #res-next{font-size:18px;}
-  #res-unlock{font-size:22px; font-weight:bold; color:var(--ao); margin:10px 0;}
+  .bang{position:absolute; left:0; top:0; width:100%; height:100%; line-height:44px;
+        text-align:center; font-size:1.08rem; font-weight:bold; color:var(--on-accent); z-index:2;}
+  /* 石の上の しるし＝石と おなじ色だと 見えない（2026-12-14 撮影で発見） */
+  .mc.b .bang{color:var(--shiro);}
+  .mc.w .bang{color:var(--kuro);}
+  #res-mini-note{font-size:0.58rem; line-height:1.4; margin:2px 0 0; color:var(--ink-soft); font-weight:normal;}
+  #res-reason-title,#res-next-title{font-size:0.58rem; color:var(--ink-soft); margin:0; font-weight:normal;}
+  #res-why{font-size:0.83rem; font-weight:bold; line-height:1.4; margin:0 0 4px;}
+  #rv-step{display:inline-block; font-size:0.67rem; color:var(--on-ki); background:var(--ki); border-radius:12px; padding:0 12px; margin:2px 0;}
+  #rv-step:empty{display:none;}
+  #rv-say{font-size:0.83rem; font-weight:bold; min-height:2.9em; line-height:1.45; margin:4px 0 6px;}
+  #rv-nav{overflow:hidden;}
+  #rv-nav button{float:left; width:47%; margin:0 3% 8px 0; padding:8px 6px 12px; min-height:64px;}
+  #rv-next{background:var(--daidai); color:var(--on-daidai);}
+  #rv-acts button{display:block; width:100%; margin:0 0 8px; padding:8px 8px 12px; min-height:56px; font-size:0.75rem;}
+  #res-next{font-size:0.67rem; line-height:1.45; margin:2px 0 0;}
 
-  /* ---- かみふぶき ---- */
+  /* ---- おうちのひと（大人の 画面＝立体に しない・小さい 字・ふつうの 太さ）---- */
+  .box.wide{max-width:780px; margin:20px auto; text-align:left;}
+  .box.grown{padding:14px 18px; font-size:0.67rem;}
+  .box.grown h2{font-size:0.83rem; margin:2px 0 8px;}
+  .box.grown h3{font-size:0.67rem; margin:12px 0 4px; border-left:6px solid var(--ao); padding-left:8px;}
+  .box.grown p{margin:4px 0;}
+  #grown button,#wipe button{min-height:0; padding:8px 14px 10px; margin:4px 8px 4px 0; font-size:0.63rem; font-weight:normal; border-radius:10px;
+    -webkit-box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18); box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18);}
+  #g-wipe{background:var(--murasaki);}
+  #wipe .box{margin-top:150px;}
+  .gtbl{border-collapse:collapse; width:100%; font-size:0.63rem; margin:4px 0 10px;}
+  .gtbl th,.gtbl td{border:1px solid var(--line-d); padding:3px 8px; text-align:left;}
+  .gtbl th{background:var(--locked); white-space:nowrap; font-weight:normal;}
+  .voice{background:var(--ao-bg); color:var(--ao-ink); padding:8px 12px; border-radius:10px;}
+  #g-openall-note{color:var(--ink-soft);}
+  #fatal{padding:24px; color:var(--murasaki-d);}
   #confetti{position:fixed; left:0; top:0; width:100%; height:100%; pointer-events:none; z-index:40;}
   .cf{position:absolute; top:-20px; width:10px; height:16px; border-radius:2px;
       -webkit-animation:fall 2.2s linear; animation:fall 2.2s linear;}
-  @-webkit-keyframes fall{from{-webkit-transform:translateY(0) rotate(0);}
-    to{-webkit-transform:translateY(100vh) rotate(420deg);}}
-  @keyframes fall{from{transform:translateY(0) rotate(0);}
-    to{transform:translateY(100vh) rotate(420deg);}}
-
-  /* ---- まど（いろえらび・たしざん・おうちのひと） ---- */
-  .veil{position:fixed; left:0; top:0; width:100%; height:100%;
-        background:var(--veil); z-index:50; overflow:auto;}
-  .box{background:var(--card); color:var(--ink); max-width:560px; margin:8% auto;
-       padding:18px 20px; border-radius:14px;}
-  .box.wide{max-width:760px; margin:3% auto;}
-  .box button{margin:6px 8px 6px 0; display:block; width:100%;}
-  .box.wide button{display:inline-block; width:auto;}
-  .gtbl{border-collapse:collapse; width:100%; font-size:17px; margin:4px 0 10px;}
-  .gtbl th,.gtbl td{border:1px solid var(--line); padding:4px 8px; text-align:left;}
-  .gtbl th{background:var(--card2); white-space:nowrap;}
-  .voice{background:var(--ao-bg); color:var(--ao); padding:8px 12px; border-radius:10px;}
-  .ver{color:var(--ink-soft); font-size:15px;}
-  #fatal{padding:24px; color:var(--murasaki);}
+  @-webkit-keyframes fall{from{-webkit-transform:translateY(0) rotate(0);} to{-webkit-transform:translateY(700px) rotate(420deg);}}
+  @keyframes fall{from{transform:translateY(0) rotate(0);} to{transform:translateY(700px) rotate(420deg);}}
 </style>
 </head>
 <body>
 
-<!-- ⓪ はじめの がめん＝あそびかたを えらぶ -->
+<!-- ⓪ はじめの がめん＝あそびかたを えらぶ（絵＋なまえ の タイル 2つ。せつめいの 文は 外した＝v10） -->
 <div id="scr-mode" class="screen">
   <div class="head">
     <h1 id="mode-name">つよくなるオセロ</h1>
-    <button id="mode-grown">おうちのひと</button>
+    <!-- 版の目じるし（大人が見る）。子の じゃまに ならない よう 小さく -->
+    <span id="mode-ver" class="note"></span>
+    <div class="grown-in">
+      <button id="mode-grown">おうちのひと</button>
+      <p id="mode-enter-how" class="note"></p>
+    </div>
   </div>
-  <p id="mode-enter-how" class="help small"></p>
-  <p id="mode-help" class="help"></p>
+  <p id="mode-help"></p>
   <div id="mode-pick">
-    <button id="mode-solo"></button>
-    <p id="mode-solo-note" class="mode-note"></p>
-    <button id="mode-duo" class="sub"></button>
-    <p id="mode-duo-note" class="mode-note"></p>
+    <button id="mode-solo" class="tile"></button><button id="mode-duo" class="tile"></button>
   </div>
-  <!-- 版の目じるし（大人が見る）。子の じゃまに ならない よう いちばん下に置く -->
-  <p id="mode-ver" class="ver"></p>
 </div>
 
 <!-- ① れべるの ちず -->
 <div id="scr-map" class="screen" style="display:none;">
-  <div class="head">
-    <h1 id="app-name">つよくなるオセロ</h1>
-    <button id="grown-btn">おうちのひと</button>
+  <div class="qbar">
+    <button id="map-back" class="sub small" data-ic="back"></button>
+    <h2 id="map-title"></h2>
+    <div class="grown-in">
+      <button id="grown-btn">おうちのひと</button>
+      <p id="map-enter-how" class="note"></p>
+    </div>
   </div>
-  <p><button id="map-back" class="sub"></button></p>
-  <p id="map-title" class="help"></p>
-  <p id="map-help" class="help"></p>
-  <p id="map-enter-how" class="help small"></p>
+  <div class="subbar">
+    <p id="map-help"></p>
+    <div id="map-meter"></div>
+  </div>
   <div id="map-grid"></div>
   <div id="map-stamps"></div>
+  <!-- アプリの なまえ（読み上げ・しおり用。画面には 出さない） -->
+  <span id="app-name" style="display:none;">つよくなるオセロ</span>
 </div>
 
 <!-- ② たいきょく -->
 <div id="scr-game" class="screen" style="display:none;">
  <div id="game-row">
+  <div id="side">
+    <button id="give-up" class="sub small" data-ic="back" style="display:none;"></button>
+    <div id="turn" class="turn"></div>
+    <div id="count-you" class="cnt"></div>
+    <div id="count-ai" class="cnt"></div>
+  </div>
   <div id="board-wrap"><div id="board"></div>
     <!-- 盤の上の ふきだし（しらせ・イエローカード・ルールの絵）。指は とおす -->
     <div id="pop" class="pop high" style="display:none;">
@@ -329,19 +574,42 @@
       <p id="pop-how"></p>
     </div>
   </div>
-  <div id="side">
-    <div id="turn" class="turn"></div>
-    <div id="count-you" class="cnt"></div>
-    <div id="count-ai" class="cnt"></div>
-    <button id="give-up" style="display:none;"></button>
-  </div>
  </div>
 </div>
 
 <!-- ③ けっか -->
 <div id="scr-result" class="screen" style="display:none;">
- <div id="res-left">
+ <div class="qbar">
+   <button id="res-back" class="sub small" data-ic="back"></button>
+ </div>
+ <!-- ふりかえり＝おく まえ → いしが かえる → あいての て を 1だんずつ。
+      そのあと ほかの マスで ためせる（2026-12-14 しげ指示）。
+      v10＝まけた ときは みぎの うえから 出す（ならびの ために res-left より 前に 置く） -->
+ <div id="res-reason" style="display:none;">
+  <div id="rv-boardcol">
+    <div id="res-mini"></div>
+    <p id="res-mini-note"></p>
+    <p id="res-next-title"></p>
+    <p id="res-next"></p>
+  </div>
+  <div id="rv-side">
+    <p id="res-reason-title"></p>
+    <p id="res-why"></p>
+    <p id="rv-step"></p>
+    <p id="rv-say"></p>
+    <div id="rv-nav">
+      <button id="rv-prev" class="sub" data-ic="back"></button><button id="rv-next" data-ic="next"></button>
+    </div>
+    <div id="rv-acts">
+      <button id="rv-mine" class="sub" data-ic="undo"></button><button id="rv-try" data-ic="hint"></button><button id="rv-answer" data-ic="star"></button>
+    </div>
+  </div>
+ </div>
+ <div id="res-left" class="res">
   <div id="res-head" class="res-head"></div>
+  <div id="res-stars">
+    <span class="rstar"><span id="res-star-b" class="stars"></span><span id="res-star-bl" class="rstar-l"></span></span><span class="rstar"><span id="res-star-w" class="stars"></span><span id="res-star-wl" class="rstar-l"></span></span>
+  </div>
   <div id="res-counts"></div>
   <p id="res-praise"></p>
   <div id="res-judging" style="display:none;">
@@ -349,73 +617,49 @@
     <div id="judge-track"><div id="judge-bar"></div></div>
   </div>
   <div id="res-unlock"></div>
+  <div id="res-meter"></div>
   <p id="res-saveng" class="saveng"></p>
-  <div class="res-btns">
-    <button id="res-again"></button>
-    <button id="res-back" class="sub"></button>
-  </div>
- </div>
- <!-- ふりかえり＝おく まえ → いしが かえる → あいての て を 1だんずつ。
-      そのあと ほかの マスで ためせる（2026-12-14 しげ指示） -->
- <div id="res-reason" style="display:none;">
-  <div id="rv-boardcol">
-    <div id="res-mini"></div>
-    <p id="res-mini-note" class="help small"></p>
-  </div>
-  <div id="rv-side">
-    <p id="res-reason-title" class="help"></p>
-    <p id="res-why"></p>
-    <p id="rv-step"></p>
-    <p id="rv-say"></p>
-    <div id="rv-nav">
-      <button id="rv-prev" class="sub"></button><button id="rv-next"></button>
-    </div>
-    <div id="rv-acts">
-      <button id="rv-mine" class="sub"></button><button id="rv-try"></button><button id="rv-answer"></button>
-    </div>
-    <p id="res-next-title" class="help"></p>
-    <p id="res-next"></p>
-  </div>
+  <button id="res-again" class="go big" data-ic="again"></button>
  </div>
 </div>
 
 <!-- いろを えらぶ まど -->
 <div id="pick" class="veil" style="display:none;">
   <div class="box">
+    <button id="pick-back" class="sub small" data-ic="back"></button>
     <h2 id="pick-title"></h2>
-    <button id="pick-black"></button>
-    <button id="pick-white"></button>
-    <button id="pick-back" class="sub"></button>
+    <div class="pickrow">
+      <button id="pick-black" class="pickbtn"></button><button id="pick-white" class="pickbtn"></button>
+    </div>
   </div>
 </div>
 
-<!-- おうちのひと の ページ -->
+<!-- おうちのひと の ページ（大人向け＝立体に しない） -->
 <div id="grown" class="veil" style="display:none;">
-  <div class="box wide">
+  <div class="box wide grown">
     <h2 id="grown-title"></h2>
     <p>
       <button id="g-sound"></button>
       <button id="g-openall" class="sub"></button>
       <button id="g-wipe" class="sub"></button>
     </p>
-    <p id="g-openall-note" class="help"></p>
+    <p id="g-openall-note"></p>
     <div id="grown-body"></div>
     <button id="grown-close" class="sub"></button>
   </div>
 </div>
 
-<!-- きろくを けす かくにん -->
 <!-- たいきょくを やめて もどる まえの ききかえし -->
 <div id="quit" class="veil" style="display:none;">
   <div class="box">
     <p id="quit-ask"></p>
-    <button id="quit-yes"></button>
-    <button id="quit-no" class="sub"></button>
+    <button id="quit-yes" class="sub" data-ic="back"></button><button id="quit-no" class="go big" data-ic="play"></button>
   </div>
 </div>
 
+<!-- きろくを けす かくにん（大人向け） -->
 <div id="wipe" class="veil" style="display:none;">
-  <div class="box">
+  <div class="box grown">
     <p id="wipe-ask"></p>
     <button id="wipe-yes"></button>
     <button id="wipe-no" class="sub"></button>
@@ -2020,10 +2264,10 @@ var OKT = {};
   OKT.mode = {
     help: 'どっちで あそぶ？',
     solo: 'ひとりで あそぶ',
-    soloNote: 'れべる 1から じゅんばんに つよい あいてと たたかう',
     duo: 'ふたりで あそぶ',
-    duoNote: 'おなじ がめんで こうたいばんこに おく',
-    back: 'あそびかたを えらぶ'
+    /* v10（2026-12-18）＝せつめいの 文 soloNote・duoNote は 子の 画面から 外した（絵＋なまえ の タイルで わかる）。
+       もどる ボタンは 左上の 小さい ボタン＝ことばも 短く */
+    back: 'もどる'
   };
 
   /* ---- れべるの ちず ---- */
@@ -2041,7 +2285,9 @@ var OKT = {};
     doneBlack: 'くろで かった',
     doneWhite: 'しろで かった',
     stampTitle: 'できた こと',
-    stampNone: 'まだ ないよ。あそぶと たまるよ'
+    stampNone: 'まだ ないよ。あそぶと たまるよ',
+    /* そだつ ぼう の ことば（v10）＝くろでも しろでも かった あいての 数（数の まえに つける） */
+    meter: 'かった あいて'
   };
 
   /* ---- たいきょく ---- */
@@ -2239,6 +2485,161 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = OKT; }
 
 </script>
 <script>
+/* ===== KIDUI 1＝息子向けアプリ 共通の 見た目の 部品（正本＝vault 30_generated/governance/cc_harness/kid_app/ui_kit/kidui.js）=====
+   古い Safari（iOS 10.3.3）で 動く 書き方だけ（var と function）。音は 出さない（音は 各アプリの しくみ）。
+   全部を try で かこむ＝飾りが 出せなくても あそびは 止まらない。
+   KU.decorate()            data-ic="なまえ" の ボタンへ 絵を 入れる（字は 変えない）
+   KU.dots(node, n, idx)    すすみぐあいの 玉（おわった＝ぬり・いま＝大きい わ）
+   KU.meter(node, r, text)  そだつ ぼう（0〜1）
+   KU.stars(node, a, b, n)  ほし（a＝1回で せいかい・b＝せいかい・n＝ぜんぶ）を 1つずつ 出す。字（★☆・）は そのまま
+   KU.sparkle(node)         こたえの 所に 粒 10個（0.6秒）
+   KU.float(node, text)     その場から 字が 浮かんで 消える
+   KU.confetti()            大きな 達成 だけ（紙ふぶき 2.4秒）
+   KU.icon(name)            絵（SVG の 文字列） */
+(function (global) {
+  'use strict';
+  var doc = global.document, KU = {};
+  var P = 'fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"';
+  var IC = {
+    back: '<path ' + P + ' d="M14 5l-8 7 8 7M6 12h13"/>',
+    next: '<path ' + P + ' d="M10 5l8 7-8 7M18 12H5"/>',
+    home: '<path ' + P + ' d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/>',
+    again: '<path ' + P + ' d="M19 12a7 7 0 1 1-2.2-5.1M19 4v4h-4"/>',
+    sound: '<path ' + P + ' d="M4 10v4h3l5 4V6l-5 4zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+    book: '<path ' + P + ' d="M12 6c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 6v13"/>',
+    star: '<path fill="currentColor" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.100 20.5l1.2-6.5L2.500 9.400l6.6-.9z"/>',
+    check: '<path ' + P + ' stroke-width="4" d="M4 12.500l5 5L20 6.500"/>',
+    bang: '<path ' + P + ' stroke-width="4" d="M12 4v10M12 19.500v.5"/>',
+    hint: '<path ' + P + ' d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.5 1 1.300 1 2.100h5c0-.8.4-1.600 1-2.100A6 6 0 0 0 12 3z"/>',
+    gear: '<circle ' + P + ' cx="12" cy="12" r="3"/><path ' + P + ' d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>',
+    leaf: '<path ' + P + ' d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14zM5 19l8-8"/>',
+    play: '<path fill="currentColor" d="M8 5l11 7-11 7z"/>',
+    stop: '<path ' + P + ' d="M6 6l12 12M18 6L6 18"/>',
+    pen: '<path ' + P + ' d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/>',
+    undo: '<path ' + P + ' d="M8 5L4 9l4 4M4 9h9a6 6 0 0 1 0 12h-3"/>',
+    trash: '<path ' + P + ' d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
+    ok: '<circle ' + P + ' cx="12" cy="12" r="8.500"/>'
+  };
+  KU.icon = function (name, only) {
+    if (!IC[name]) { return ''; }
+    return '<span class="ku-ic' + (only ? ' only' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + IC[name] + '</svg></span>';
+  };
+  KU.hasIcon = function (name) { return !!IC[name]; };
+
+  /* data-ic の ついた ボタンへ 絵を 前に 入れる。字（textContent）は 変わらない。2回 よんでも 1つだけ */
+  KU.decorate = function (root) {
+    var list, i, n, name, tmp;
+    try {
+      list = (root || doc).querySelectorAll('[data-ic]');
+      for (i = 0; i < list.length; i++) {
+        n = list[i]; name = n.getAttribute('data-ic');
+        if (!IC[name] || n.getAttribute('data-ic-on') === '1') { continue; }
+        tmp = doc.createElement('span'); tmp.innerHTML = KU.icon(name);
+        n.insertBefore(tmp.firstChild, n.firstChild);
+        n.setAttribute('data-ic-on', '1');
+      }
+    } catch (e) { /* 絵が 無くても 字で 分かる */ }
+  };
+
+  KU.dots = function (node, total, idx) {
+    var s = '', i;
+    try {
+      if (!node) { return; }
+      for (i = 0; i < total; i++) { s += '<i class="' + (i < idx ? 'done' : (i === idx ? 'now' : '')) + '"></i>'; }
+      node.className = 'ku-dots' + (total > 10 ? ' many' : '');
+      node.innerHTML = s;
+    } catch (e) { /* なくても 数字で 分かる */ }
+  };
+
+  KU.meter = function (node, ratio, text) {
+    var r = Math.max(0, Math.min(1, ratio || 0)), b, sp;
+    try {
+      if (!node) { return; }
+      b = node.getElementsByTagName('b')[0]; sp = node.getElementsByTagName('span')[0];
+      if (!b) {
+        node.className = (node.className ? node.className + ' ' : '') + 'ku-meter';
+        node.innerHTML = '<b></b><span></span>';
+        b = node.getElementsByTagName('b')[0]; sp = node.getElementsByTagName('span')[0];
+      }
+      b.style.width = Math.round(r * 100) + '%';
+      sp.textContent = text || '';
+    } catch (e) { /* なくても 文で 分かる */ }
+  };
+
+  /* ほし＝字は 今までの ★☆・ の まま（文として 読める）。1つずつ 間を あけて 出す */
+  KU.stars = function (node, first, ok, total) {
+    var s = '', i, ch;
+    try {
+      if (!node) { return; }
+      for (i = 0; i < total; i++) {
+        ch = (i < first) ? '★' : (i < ok ? '☆' : '・');
+        s += '<span class="ku-star' + (i < ok ? '' : ' off') + '" style="-webkit-animation-delay:' + (i * 0.12) + 's; animation-delay:' + (i * 0.12) + 's">' + ch + '</span>';
+      }
+      node.innerHTML = s;
+    } catch (e) { /* なくても */ }
+  };
+
+  function layer() {
+    var l = doc.getElementById('ku-fx');
+    if (!l) { l = doc.createElement('div'); l.id = 'ku-fx'; doc.body.appendChild(l); }
+    return l;
+  }
+  function center(node) {
+    var r = node.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  function later(n, ms) { global.setTimeout(function () { try { if (n.parentNode) { n.parentNode.removeChild(n); } } catch (e) { /* もう ない */ } }, ms); }
+  /* 粒を 置いてから 少し あとに 行き先を 入れる＝CSS の transition で 動く */
+  function fly(p, tf, ms) {
+    global.setTimeout(function () { try { p.style.webkitTransform = tf; p.style.transform = tf; p.style.opacity = '0'; } catch (e) { /* 飾りだけ */ } }, ms);
+  }
+  var COLS = ['#ffd33d', '#2e86de', '#f2668f', '#34b36a', '#ff9f1a', '#9b6ce3'];
+
+  KU.sparkle = function (node) {
+    var l, c, i, p, a, d;
+    try {
+      if (!node) { return; }
+      l = layer(); c = center(node);
+      for (i = 0; i < 10; i++) {
+        a = (Math.PI * 2 * i) / 10 + 0.3; d = 70 + (i % 3) * 22;
+        p = doc.createElement('i'); p.className = 'ku-p';
+        p.style.left = c.x + 'px'; p.style.top = c.y + 'px'; p.style.background = COLS[i % COLS.length];
+        l.appendChild(p);
+        fly(p, 'translate(' + Math.round(Math.cos(a) * d) + 'px,' + Math.round(Math.sin(a) * d) + 'px) scale(1.1)', 30);
+        later(p, 750);
+      }
+    } catch (e) { /* 飾りだけ */ }
+  };
+
+  KU.float = function (node, text) {
+    var l, c, f;
+    try {
+      if (!node) { return; }
+      l = layer(); c = center(node);
+      f = doc.createElement('div'); f.className = 'ku-f'; f.textContent = text;
+      f.style.left = c.x + 'px'; f.style.top = Math.max(60, c.y - 30) + 'px';
+      l.appendChild(f); later(f, 1000);
+    } catch (e) { /* 飾りだけ */ }
+  };
+
+  KU.confetti = function () {
+    var l, i, p, w;
+    try {
+      l = layer(); w = global.innerWidth || 1024;
+      for (i = 0; i < 36; i++) {
+        p = doc.createElement('i'); p.className = 'ku-c';
+        p.style.left = Math.round((i + 0.5) * w / 36) + 'px'; p.style.background = COLS[i % COLS.length];
+        l.appendChild(p);
+        fly(p, 'translate(' + (((i * 37) % 120) - 60) + 'px,' + ((global.innerHeight || 700) + 60) + 'px) rotate(' + (((i * 53) % 540) + 180) + 'deg)', 30 + ((i * 7) % 10) * 50);
+        later(p, 3300);
+      }
+    } catch (e) { /* 飾りだけ */ }
+  };
+
+  global.KU = KU;
+})(window);
+</script>
+<script>
 /* つよくなるオセロ ── 画面と そうさ と おと
    2026-09-21 工程2。ES5のみ（2012年のiPad・Safari 10.1で動く書き方だけ）。
    core.js / ai.js / blunder.js / rules.js / text.js を先に load すること。
@@ -2256,7 +2657,7 @@ var OKUI = {};
 
   /* このファイルを直したら この数字を +1 する。version.txt にも同じ数字が書かれる
      （build_app.py が自動で書く）＝古いファイルを持っている端末が取り直せる。 */
-  OKUI.APP_VERSION = 9;
+  OKUI.APP_VERSION = 10;
 
   /* まけた わけの しらべ を、何ミリ秒ぶん まとめて 進めてから 息をつぐか。
      0 にすると かたまりは いちばん小さくなるが、60手ぶん 待ち時間が積み上がる。
@@ -2279,6 +2680,23 @@ var OKUI = {};
     if (!node) { return; }
     while (node.firstChild) { node.removeChild(node.firstChild); }
     node.appendChild(document.createTextNode(s));
+    icon(node);
+  }
+  /* 共通の 見た目（KIDUI・v10）が あるか。無くても あそべる（飾りだけ） */
+  function ku(name) {
+    try { return (window.KU && window.KU[name]) ? window.KU : null; } catch (e) { return null; }
+  }
+  /* ボタンの 絵（data-ic）＝字を 書きなおすと 絵も 消えるので、書いた あとに 前へ 入れなおす。字（textContent）は 変わらない */
+  function icon(node) {
+    var name, tmp;
+    try {
+      name = node.getAttribute ? node.getAttribute('data-ic') : null;
+      if (!name || !ku('icon') || !window.KU.hasIcon(name)) { return; }
+      tmp = document.createElement('span');
+      tmp.innerHTML = window.KU.icon(name);
+      if (tmp.firstChild) { node.insertBefore(tmp.firstChild, node.firstChild); }
+      node.setAttribute('data-ic-on', '1');
+    } catch (e) { /* 絵が 無くても 字で 分かる */ }
   }
   function show(node, on) { if (node) { node.style.display = on ? '' : 'none'; } }
   function addClass(node, c) {
@@ -2318,6 +2736,7 @@ var OKUI = {};
     rnd: null,
     cells: [],
     stones: [],
+    hoshi: [],         /* 盤の 4つの 点（飾り・指は とおす） */
     pressSq: -1,
     usedTouch: false,
     timers: []
@@ -2427,40 +2846,44 @@ var OKUI = {};
 
   /* ================= 大きさを その場で 決める =================
      CSS の新しい書き方（min() など）は古いSafariに無いので、JSで px を計算して入れる。 */
+  /* 盤の 木の わくの 太さ（CSS の #board の border と 同じ）と、うえ・したに のこす すきま（わくの 下の かげ＋画面の ふち） */
+  var FRAME = 7, VSPACE = 12;
   function layout() {
     var h = window.innerHeight || document.documentElement.clientHeight;
     var host = el('game-row'), wrap = el('board-wrap'), sideBox = el('side'), board = el('board');
-    var cell, boardPx, availW, sideW, gap = 14;
+    var cell, boardPx, outer, availW, sideW, gap = 16;
     if (!board) { return; }
     /* 使える横はば＝画面そのものではなく、まわりの余白を引いた中身の幅で測る
        （余白を数え落とすと、ばんと しらせが 横に並ばず 下へ落ちる） */
     availW = host.clientWidth || window.innerWidth || 600;
-    /* よこ長のときは ばんを7割にして、のこりに しらせ を置く。
-       0.70 は 2012年のiPad（よこ向き・はば1024）で 1マス約88px＝約1.7cm になる値＝
-       設計書4.1章の「1マス約88pt」に合わせてある。 */
-    cell = Math.floor(Math.min(availW * 0.70, h - 16) / 8);
+    /* よこ長のときは ばんを たての いっぱいまで 大きくして（v10＝盤が 主役）、ひだりの のこりに しらせ を置く。
+       2012年のiPad（よこ向き 1024×640）で 1マス 77px。わくと すきまを 引いても 1がめんに おさまる */
+    cell = Math.floor(Math.min(availW * 0.70, h - VSPACE - FRAME * 2) / 8);
     if (cell < 24) { cell = 24; }
     boardPx = cell * 8;
-    sideW = availW - boardPx - gap;
+    outer = boardPx + FRAME * 2;
+    sideW = availW - outer - gap;
     /* しらせの置き場が せますぎるときは、ばんの下へ まわす（たて長のとき） */
     if (sideW < 190) {
-      cell = Math.floor(Math.min(availW, h * 0.60) / 8);
+      cell = Math.floor(Math.min(availW - FRAME * 2, h * 0.60) / 8);
       if (cell < 24) { cell = 24; }
       boardPx = cell * 8;
+      outer = boardPx + FRAME * 2;
       wrap.style.cssFloat = 'none';
       sideBox.style.cssFloat = 'none';
       sideBox.style.width = 'auto';
-      wrap.style.marginRight = '0';
+      wrap.style.marginLeft = '0';
     } else {
-      wrap.style.cssFloat = 'left';
+      wrap.style.cssFloat = 'right';
       sideBox.style.cssFloat = 'left';
       sideBox.style.width = sideW + 'px';
-      wrap.style.marginRight = gap + 'px';
+      wrap.style.marginLeft = gap + 'px';
     }
-    board.style.width = boardPx + 'px';
-    board.style.height = boardPx + 'px';
-    wrap.style.width = boardPx + 'px';
-    wrap.style.height = boardPx + 'px';
+    /* box-sizing は border-box＝わくの 太さを 足した 大きさを 入れる（マスは わくの 内がわに ならぶ） */
+    board.style.width = outer + 'px';
+    board.style.height = outer + 'px';
+    wrap.style.width = outer + 'px';
+    wrap.style.height = outer + 'px';
     var i, c;
     for (i = 0; i < 64; i++) {
       c = S.cells[i];
@@ -2469,6 +2892,11 @@ var OKUI = {};
       c.style.top = ((i >> 3) * cell) + 'px';
       c.style.width = cell + 'px';
       c.style.height = cell + 'px';
+    }
+    /* 盤の 4つの 点（まんなかの 4マスを かこむ 線の かど） */
+    for (i = 0; i < S.hoshi.length; i++) {
+      S.hoshi[i].style.left = ((i & 1 ? 6 : 2) * cell) + 'px';
+      S.hoshi[i].style.top = ((i & 2 ? 6 : 2) * cell) + 'px';
     }
   }
   OKUI.layout = layout;
@@ -2487,6 +2915,12 @@ var OKUI = {};
       board.appendChild(c);
       S.cells.push(c);
       S.stones.push(st);
+    }
+    S.hoshi = [];
+    for (i = 0; i < 4; i++) {
+      c = mk('span', 'hoshi');
+      board.appendChild(c);
+      S.hoshi.push(c);
     }
   }
 
@@ -2525,14 +2959,15 @@ var OKUI = {};
     setText(d, (label ? label + ' ' : '')
       + (color === BLACK ? OKT.game.black : OKT.game.white));
     box.appendChild(d);
+    /* v10＝数は みぎに 大きく、石の列は その下（ならびだけ かえた） */
+    d = mk('div', 'cnt-num');
+    setText(d, String(n));
+    box.appendChild(d);
     row = mk('div', 'cnt-row');
     for (i = 0; i < n; i++) {
       row.appendChild(mk('span', 'dot ' + (color === BLACK ? 'b' : 'w')));
     }
     box.appendChild(row);
-    d = mk('div', 'cnt-num');
-    setText(d, String(n));
-    box.appendChild(d);
   }
 
   /* ================= しらせ＝盤の上の ふきだし（2026-09-24 しげ指示） =================
@@ -2566,12 +3001,35 @@ var OKUI = {};
   }
 
   /* ================= はじめの がめん＝あそびかたを えらぶ ================= */
+  /* あそびの タイルの 絵（v10・字が 読めなくても 絵で えらべる。白い 線の 絵）。
+     ひとり＝こども 1人と いし／ふたり＝こども 2人と いし */
+  var GS = 'fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"';
+  var GF = 'fill="#fff"';
+  var GICON = {
+    solo: '<circle ' + GF + ' cx="15" cy="13" r="6"/><path ' + GF + ' d="M5 40c0-8 4.5-14 10-14s10 6 10 14z"/>'
+      + '<circle ' + GS + ' cx="35" cy="30" r="9"/><path ' + GF + ' d="M35 21a9 9 0 0 1 0 18z"/>',
+    duo: '<circle ' + GF + ' cx="11" cy="12" r="5"/><path ' + GF + ' d="M4 33c0-6 3-11 7-11s7 5 7 11z"/>'
+      + '<circle ' + GF + ' cx="37" cy="12" r="5"/><path ' + GF + ' d="M30 33c0-6 3-11 7-11s7 5 7 11z"/>'
+      + '<circle ' + GS + ' cx="24" cy="39" r="6"/><path ' + GF + ' d="M24 33a6 6 0 0 1 0 12z"/>'
+  };
+  /* タイル＝絵＋なまえ。字は なまえ だけ（textContent は なまえ と 同じ） */
+  function fillTile(node, id, label) {
+    var g, b;
+    if (!node) { return; }
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+    g = mk('span', 'gi');
+    g.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">' + (GICON[id] || '') + '</svg>';
+    node.appendChild(g);
+    b = mk('b', null);
+    setText(b, label);
+    node.appendChild(b);
+  }
+
   function buildMode() {
     setText(el('mode-help'), OKT.mode.help);
-    setText(el('mode-solo'), OKT.mode.solo);
-    setText(el('mode-solo-note'), OKT.mode.soloNote);
-    setText(el('mode-duo'), OKT.mode.duo);
-    setText(el('mode-duo-note'), OKT.mode.duoNote);
+    /* v10＝せつめいの 文（れべる 1から…・おなじ がめんで…）は 子の 画面から 外した＝絵＋なまえ の タイルだけ */
+    fillTile(el('mode-solo'), 'solo', OKT.mode.solo);
+    fillTile(el('mode-duo'), 'duo', OKT.mode.duo);
     setText(el('mode-enter-how'), OKT.entry.how);
     /* 版の目じるし（大人が見る・2026-09-24 しげ指示「トップ画面に出す」「v◯でよい」） */
     setText(el('mode-ver'), OKT.entry.ver + OKUI.APP_VERSION);
@@ -2589,7 +3047,7 @@ var OKUI = {};
       cfg = OKAI.cfgOf(i);
       open = OKR.isOpen(S.save, i);
       done = OKR.isCleared(S.save, i);
-      cell = mk('div', 'lv' + (open ? ' open' : ' locked') + (done ? ' done' : ''));
+      cell = mk('div', 'lv' + (open ? ' open ku-tap' : ' locked') + (done ? ' done' : ''));
       cell.setAttribute('data-lv', String(i));
       no = mk('div', 'lv-no');
       setText(no, String(i));
@@ -2608,7 +3066,15 @@ var OKUI = {};
       grid.appendChild(cell);
     }
     buildStamps();
+    /* そだつ ぼう（v10）＝くろでも しろでも かった あいての 数 */
+    if (ku('meter')) { window.KU.meter(el('map-meter'), clearedCount() / OKR.LEVELS, meterText()); }
   }
+  function clearedCount() {
+    var i, n = 0;
+    for (i = 1; i <= OKR.LEVELS; i++) { if (OKR.isCleared(S.save, i)) { n++; } }
+    return n;
+  }
+  function meterText() { return OKT.map.meter + ' ' + clearedCount() + '／' + OKR.LEVELS; }
 
   function buildStamps() {
     var box = el('map-stamps'), i, n, d, any = false, t;
@@ -2631,6 +3097,10 @@ var OKUI = {};
     }
   }
 
+  function addDisc(node) {
+    if (node && node.insertBefore) { node.insertBefore(mk('span', 'disc'), node.firstChild); }
+  }
+
   /* いろ を えらぶ まど */
   function askColor(level) {
     var box = el('pick');
@@ -2638,6 +3108,9 @@ var OKUI = {};
       + level + '・' + OKAI.cfgOf(level).name + '）');
     setText(el('pick-black'), OKT.map.pickBlack);
     setText(el('pick-white'), OKT.map.pickWhite);
+    /* v10＝ボタンの 中に その いろの 大きな いし（字が 読めなくても わかる） */
+    addDisc(el('pick-black'));
+    addDisc(el('pick-white'));
     setText(el('pick-back'), OKT.map.pickBack);
     box.setAttribute('data-lv', String(level));
     show(box, true);
@@ -2679,19 +3152,21 @@ var OKUI = {};
 
   function turnLabel() {
     var t = el('turn');
+    /* v10＝いまの 手番の いしの いろ（b／w）を つける＝ふだの ひだりに その いろの いしが 出る */
+    var col = S.player === BLACK ? ' b' : ' w';
     if (S.duo) {
       setText(t, (S.player === BLACK ? OKT.game.black : OKT.game.white)
         + OKT.game.turnSuffix);
-      t.className = 'turn you';
+      t.className = 'turn you' + col;
       return;
     }
     if (S.player === S.childColor) {
       setText(t, OKT.game.yourTurn + '（'
         + (S.childColor === BLACK ? OKT.game.black : OKT.game.white) + '）');
-      t.className = 'turn you';
+      t.className = 'turn you' + col;
     } else {
       setText(t, OKT.game.aiTurn);
-      t.className = 'turn ai';
+      t.className = 'turn ai' + col;
     }
   }
 
@@ -2779,6 +3254,8 @@ var OKUI = {};
     /* たしかめ中で おく所が きまっている＝じぶんの いしを押したら「はさむ いし」の こたえ */
     if (S.check && S.target >= 0 && cell === S.player) {
       if (OKR.anchorOk(S.board, S.target, S.player, sq)) {
+        /* たしかめて ただしく おけた＝こたえた あとの 小さな 粒（KIDUI・K27） */
+        if (ku('sparkle')) { window.KU.sparkle(S.cells[S.target]); }
         place(S.target);
         return;
       }
@@ -2941,6 +3418,29 @@ var OKUI = {};
     setText(el('res-unlock'), '');
     setText(el('res-again'), OKT.result.again);
     setText(el('res-back'), S.duo ? OKT.result.backDuo : OKT.result.back);
+    /* v10＝ならび。まけた とき（ひとり）は みぎに ふりかえり が 出る＝ひだりへ よせる。ほかは まんなか */
+    el('scr-result').className = 'screen' + (!S.duo && r.lose ? ' rv' : '');
+    show(el('res-stars'), !S.duo);
+    show(el('res-meter'), !S.duo);
+    drawResStars();
+  }
+
+  /* この あいてに くろで かった・しろで かった（v10・KU.stars で 1つずつ）。字は ★ か ・ */
+  function drawResStars() {
+    var b, w;
+    if (S.duo) { return; }
+    b = OKR.wonWith(S.save, S.level, BLACK) ? 1 : 0;
+    w = OKR.wonWith(S.save, S.level, WHITE) ? 1 : 0;
+    if (ku('stars')) {
+      window.KU.stars(el('res-star-b'), b, b, 1);
+      window.KU.stars(el('res-star-w'), w, w, 1);
+    } else {
+      setText(el('res-star-b'), b ? '★' : '・');
+      setText(el('res-star-w'), w ? '★' : '・');
+    }
+    setText(el('res-star-bl'), OKT.game.black);
+    setText(el('res-star-wl'), OKT.game.white);
+    if (ku('meter')) { window.KU.meter(el('res-meter'), clearedCount() / OKR.LEVELS, meterText()); }
   }
 
   /* ---- まけた わけ を しらべる＝棋譜を1手ずつ。あいだに息をつぐ（判定述語P9） ---- */
@@ -3021,6 +3521,7 @@ var OKUI = {};
        ここでは親ごと隠れていて見えないため（査読2026-09-21） */
     setText(el('res-saveng'), '');
     if (!OKR.save(store(), S.save)) { setText(el('res-saveng'), OKT.error.saveNg); }
+    drawResStars();   /* v10＝かった いろの ほしと そだつ ぼうを 書きなおす */
 
     if (opened > 0) {
       setText(el('res-unlock'), OKT.result.unlocked);
@@ -3152,7 +3653,11 @@ var OKUI = {};
       stepName = T.step3;
       if (q.verdict) {
         say = (say ? say + '。' : '') + verdictText(q.verdict);
-        if (q.verdict === 'best' && !q.sounded) { q.sounded = true; SND.good(); }
+        if (q.verdict === 'best' && !q.sounded) {
+          q.sounded = true; SND.good();
+          /* ためして いちばん いい ところを みつけた＝こたえた あとの 小さな 粒（KIDUI・K27） */
+          if (ku('sparkle')) { window.KU.sparkle(el('res-mini').childNodes[q.sq]); }
+        }
       }
     }
     setText(el('rv-step'), stepName);
@@ -3275,6 +3780,8 @@ var OKUI = {};
   /* かち の かみふぶき（2〜3秒・はですぎない） */
   function confetti() {
     var box = el('confetti'), i, d, cols = ['#0072B2', '#E69F00', '#CC79A7', '#56B4E9', '#F0E442'];
+    /* v10＝共通の 見た目（KIDUI）の 紙ふぶき（2.4秒）を つかう。出す ときは これまでと 同じ（かち・つぎが ひらいた） */
+    if (ku('confetti')) { window.KU.confetti(); return; }
     while (box.firstChild) { box.removeChild(box.firstChild); }
     show(box, true);
     for (i = 0; i < 24; i++) {
@@ -3658,6 +4165,36 @@ var OKUI = {};
     window.onorientationchange = function () { later(layout, 200); };
   }
 
+  /* ================= 押した 手ごたえ（v10・KIDUI の .press＝ふれた しゅんかんに 沈む）=================
+     ボタンと 開いている れべるの ふだ（.ku-tap）だけ。盤の マスは これまでの しくみ（.cell.press）の まま */
+  var pressed = null;
+  function pressTarget(t) {
+    var n = 0;
+    while (t && n < 6) {
+      if (t.tagName === 'BUTTON' || (typeof t.className === 'string' && (' ' + t.className + ' ').indexOf(' ku-tap ') >= 0)) { return t; }
+      t = t.parentNode;
+      n++;
+    }
+    return null;
+  }
+  function pressOn(ev) {
+    var n = pressTarget(ev.target);
+    if (pressed && pressed !== n) { delClass(pressed, 'press'); }
+    pressed = n;
+    if (n) { addClass(n, 'press'); }
+  }
+  function pressOff() { if (pressed) { delClass(pressed, 'press'); pressed = null; } }
+  function bindPress() {
+    var d = document;
+    if (!d.addEventListener) { return; }
+    d.addEventListener('touchstart', function (ev) { try { pressOn(ev); } catch (e) { /* 見た目だけ */ } }, false);
+    d.addEventListener('touchend', function () { try { pressOff(); } catch (e) { /* 見た目だけ */ } }, false);
+    d.addEventListener('touchcancel', function () { try { pressOff(); } catch (e) { /* 見た目だけ */ } }, false);
+    d.addEventListener('click', function () { try { pressOff(); } catch (e) { /* 見た目だけ */ } }, true);
+    /* ふた本の ゆびの 拡大を とめる（iOS 10 は user-scalable=no が 効かない） */
+    d.addEventListener('gesturestart', function (ev) { if (ev.preventDefault) { ev.preventDefault(); } }, false);
+  }
+
   /* ================= はじまり ================= */
   OKUI.start = function () {
     try {
@@ -3668,6 +4205,8 @@ var OKUI = {};
       buildBoard();
       buildMap();
       bind();
+      bindPress();
+      if (ku('decorate')) { window.KU.decorate(); }   /* ボタンの 絵（data-ic）。字は 変えない */
       showScreen('mode');
       layout();
       tidyUrl();

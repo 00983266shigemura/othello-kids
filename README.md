@@ -53,11 +53,25 @@ iOS 10 には Service Worker が無い（iOS 11.3 から）ので、Application 
 | `tools/test_ui_duo.js` | 画面とそうさの試験（擬似のDOMを持つ・アプリには入らない） |
 | `tools/test_review.js` | ふりかえり（ためして みる）の計算の試験。jsc で走る（v9・2026-12-14） |
 | `tools/review_probe.zsh` | ふりかえり画面の試験。Chromeの画面なし起動で無音の複製を開き、10の段のはみ出し・エラー・ことばを見る（引数 light か dark） |
+| `tools/kidui.css` / `tools/kidui.js` | 息子向けアプリ 共通の 見た目（KIDUI）。正本は vault `30_generated/governance/cc_harness/kid_app/ui_kit/`＝手で直さない（check_all が md5 を照合） |
+| `tools/mkpage.py` | 無音の複製 `logs/silent_index.html` を作る（音の入口を ぜんぶ 塞ぐ）。撮影・1画面の検査・ふりかえりの検査は これを開く |
+| `tools/fit_check.html` / `tools/shots.zsh` | iPad よこおき 1024×640 で ぜんぶの画面が 1画面に おさまるか／画面の撮影（`logs/shot_*.png`） |
+| `tools/check_all.zsh` | 検査を まとめて回す（組み立て・古い書き方・KIDUI の照合・ことば・jsc の試験4本・1画面・ふりかえり）。最後の行が `== けっか: PASS ==` なら合格 |
 
 古いSafariで動く書き方（ES5）だけで書く。`let` `const` アロー関数 テンプレート文字列 `?.` `??` を
 1文字でも混ぜるとファイル全体が動かない（実測）。組み立てのたびに機械で検査している。
 
+## 版の記録
+
+- v10（2026-12-18）＝見た目の作りかえ（共通の見た目 KIDUI 1・絵のタイル・木のわくの大きな盤・立体のボタン・ほし／そだつぼう）。あそびのしくみ・相手の強さ・採点・ふりかえりの中身・記録は変えていない。
+
 ## よく使う1行
+
+検査をまとめて回す（直したら いつも これ）。
+
+```bash
+zsh /Users/shigemurasatoshi/dev/othello-kids/tools/check_all.zsh
+```
 
 アプリを組み立て直す（本番）。
 

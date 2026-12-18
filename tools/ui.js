@@ -15,7 +15,7 @@ var OKUI = {};
 
   /* このファイルを直したら この数字を +1 する。version.txt にも同じ数字が書かれる
      （build_app.py が自動で書く）＝古いファイルを持っている端末が取り直せる。 */
-  OKUI.APP_VERSION = 9;
+  OKUI.APP_VERSION = 10;
 
   /* まけた わけの しらべ を、何ミリ秒ぶん まとめて 進めてから 息をつぐか。
      0 にすると かたまりは いちばん小さくなるが、60手ぶん 待ち時間が積み上がる。
@@ -38,6 +38,23 @@ var OKUI = {};
     if (!node) { return; }
     while (node.firstChild) { node.removeChild(node.firstChild); }
     node.appendChild(document.createTextNode(s));
+    icon(node);
+  }
+  /* 共通の 見た目（KIDUI・v10）が あるか。無くても あそべる（飾りだけ） */
+  function ku(name) {
+    try { return (window.KU && window.KU[name]) ? window.KU : null; } catch (e) { return null; }
+  }
+  /* ボタンの 絵（data-ic）＝字を 書きなおすと 絵も 消えるので、書いた あとに 前へ 入れなおす。字（textContent）は 変わらない */
+  function icon(node) {
+    var name, tmp;
+    try {
+      name = node.getAttribute ? node.getAttribute('data-ic') : null;
+      if (!name || !ku('icon') || !window.KU.hasIcon(name)) { return; }
+      tmp = document.createElement('span');
+      tmp.innerHTML = window.KU.icon(name);
+      if (tmp.firstChild) { node.insertBefore(tmp.firstChild, node.firstChild); }
+      node.setAttribute('data-ic-on', '1');
+    } catch (e) { /* 絵が 無くても 字で 分かる */ }
   }
   function show(node, on) { if (node) { node.style.display = on ? '' : 'none'; } }
   function addClass(node, c) {
@@ -77,6 +94,7 @@ var OKUI = {};
     rnd: null,
     cells: [],
     stones: [],
+    hoshi: [],         /* 盤の 4つの 点（飾り・指は とおす） */
     pressSq: -1,
     usedTouch: false,
     timers: []
@@ -186,40 +204,44 @@ var OKUI = {};
 
   /* ================= 大きさを その場で 決める =================
      CSS の新しい書き方（min() など）は古いSafariに無いので、JSで px を計算して入れる。 */
+  /* 盤の 木の わくの 太さ（CSS の #board の border と 同じ）と、うえ・したに のこす すきま（わくの 下の かげ＋画面の ふち） */
+  var FRAME = 7, VSPACE = 12;
   function layout() {
     var h = window.innerHeight || document.documentElement.clientHeight;
     var host = el('game-row'), wrap = el('board-wrap'), sideBox = el('side'), board = el('board');
-    var cell, boardPx, availW, sideW, gap = 14;
+    var cell, boardPx, outer, availW, sideW, gap = 16;
     if (!board) { return; }
     /* 使える横はば＝画面そのものではなく、まわりの余白を引いた中身の幅で測る
        （余白を数え落とすと、ばんと しらせが 横に並ばず 下へ落ちる） */
     availW = host.clientWidth || window.innerWidth || 600;
-    /* よこ長のときは ばんを7割にして、のこりに しらせ を置く。
-       0.70 は 2012年のiPad（よこ向き・はば1024）で 1マス約88px＝約1.7cm になる値＝
-       設計書4.1章の「1マス約88pt」に合わせてある。 */
-    cell = Math.floor(Math.min(availW * 0.70, h - 16) / 8);
+    /* よこ長のときは ばんを たての いっぱいまで 大きくして（v10＝盤が 主役）、ひだりの のこりに しらせ を置く。
+       2012年のiPad（よこ向き 1024×640）で 1マス 77px。わくと すきまを 引いても 1がめんに おさまる */
+    cell = Math.floor(Math.min(availW * 0.70, h - VSPACE - FRAME * 2) / 8);
     if (cell < 24) { cell = 24; }
     boardPx = cell * 8;
-    sideW = availW - boardPx - gap;
+    outer = boardPx + FRAME * 2;
+    sideW = availW - outer - gap;
     /* しらせの置き場が せますぎるときは、ばんの下へ まわす（たて長のとき） */
     if (sideW < 190) {
-      cell = Math.floor(Math.min(availW, h * 0.60) / 8);
+      cell = Math.floor(Math.min(availW - FRAME * 2, h * 0.60) / 8);
       if (cell < 24) { cell = 24; }
       boardPx = cell * 8;
+      outer = boardPx + FRAME * 2;
       wrap.style.cssFloat = 'none';
       sideBox.style.cssFloat = 'none';
       sideBox.style.width = 'auto';
-      wrap.style.marginRight = '0';
+      wrap.style.marginLeft = '0';
     } else {
-      wrap.style.cssFloat = 'left';
+      wrap.style.cssFloat = 'right';
       sideBox.style.cssFloat = 'left';
       sideBox.style.width = sideW + 'px';
-      wrap.style.marginRight = gap + 'px';
+      wrap.style.marginLeft = gap + 'px';
     }
-    board.style.width = boardPx + 'px';
-    board.style.height = boardPx + 'px';
-    wrap.style.width = boardPx + 'px';
-    wrap.style.height = boardPx + 'px';
+    /* box-sizing は border-box＝わくの 太さを 足した 大きさを 入れる（マスは わくの 内がわに ならぶ） */
+    board.style.width = outer + 'px';
+    board.style.height = outer + 'px';
+    wrap.style.width = outer + 'px';
+    wrap.style.height = outer + 'px';
     var i, c;
     for (i = 0; i < 64; i++) {
       c = S.cells[i];
@@ -228,6 +250,11 @@ var OKUI = {};
       c.style.top = ((i >> 3) * cell) + 'px';
       c.style.width = cell + 'px';
       c.style.height = cell + 'px';
+    }
+    /* 盤の 4つの 点（まんなかの 4マスを かこむ 線の かど） */
+    for (i = 0; i < S.hoshi.length; i++) {
+      S.hoshi[i].style.left = ((i & 1 ? 6 : 2) * cell) + 'px';
+      S.hoshi[i].style.top = ((i & 2 ? 6 : 2) * cell) + 'px';
     }
   }
   OKUI.layout = layout;
@@ -246,6 +273,12 @@ var OKUI = {};
       board.appendChild(c);
       S.cells.push(c);
       S.stones.push(st);
+    }
+    S.hoshi = [];
+    for (i = 0; i < 4; i++) {
+      c = mk('span', 'hoshi');
+      board.appendChild(c);
+      S.hoshi.push(c);
     }
   }
 
@@ -284,14 +317,15 @@ var OKUI = {};
     setText(d, (label ? label + ' ' : '')
       + (color === BLACK ? OKT.game.black : OKT.game.white));
     box.appendChild(d);
+    /* v10＝数は みぎに 大きく、石の列は その下（ならびだけ かえた） */
+    d = mk('div', 'cnt-num');
+    setText(d, String(n));
+    box.appendChild(d);
     row = mk('div', 'cnt-row');
     for (i = 0; i < n; i++) {
       row.appendChild(mk('span', 'dot ' + (color === BLACK ? 'b' : 'w')));
     }
     box.appendChild(row);
-    d = mk('div', 'cnt-num');
-    setText(d, String(n));
-    box.appendChild(d);
   }
 
   /* ================= しらせ＝盤の上の ふきだし（2026-09-24 しげ指示） =================
@@ -325,12 +359,35 @@ var OKUI = {};
   }
 
   /* ================= はじめの がめん＝あそびかたを えらぶ ================= */
+  /* あそびの タイルの 絵（v10・字が 読めなくても 絵で えらべる。白い 線の 絵）。
+     ひとり＝こども 1人と いし／ふたり＝こども 2人と いし */
+  var GS = 'fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"';
+  var GF = 'fill="#fff"';
+  var GICON = {
+    solo: '<circle ' + GF + ' cx="15" cy="13" r="6"/><path ' + GF + ' d="M5 40c0-8 4.5-14 10-14s10 6 10 14z"/>'
+      + '<circle ' + GS + ' cx="35" cy="30" r="9"/><path ' + GF + ' d="M35 21a9 9 0 0 1 0 18z"/>',
+    duo: '<circle ' + GF + ' cx="11" cy="12" r="5"/><path ' + GF + ' d="M4 33c0-6 3-11 7-11s7 5 7 11z"/>'
+      + '<circle ' + GF + ' cx="37" cy="12" r="5"/><path ' + GF + ' d="M30 33c0-6 3-11 7-11s7 5 7 11z"/>'
+      + '<circle ' + GS + ' cx="24" cy="39" r="6"/><path ' + GF + ' d="M24 33a6 6 0 0 1 0 12z"/>'
+  };
+  /* タイル＝絵＋なまえ。字は なまえ だけ（textContent は なまえ と 同じ） */
+  function fillTile(node, id, label) {
+    var g, b;
+    if (!node) { return; }
+    while (node.firstChild) { node.removeChild(node.firstChild); }
+    g = mk('span', 'gi');
+    g.innerHTML = '<svg viewBox="0 0 48 48" aria-hidden="true">' + (GICON[id] || '') + '</svg>';
+    node.appendChild(g);
+    b = mk('b', null);
+    setText(b, label);
+    node.appendChild(b);
+  }
+
   function buildMode() {
     setText(el('mode-help'), OKT.mode.help);
-    setText(el('mode-solo'), OKT.mode.solo);
-    setText(el('mode-solo-note'), OKT.mode.soloNote);
-    setText(el('mode-duo'), OKT.mode.duo);
-    setText(el('mode-duo-note'), OKT.mode.duoNote);
+    /* v10＝せつめいの 文（れべる 1から…・おなじ がめんで…）は 子の 画面から 外した＝絵＋なまえ の タイルだけ */
+    fillTile(el('mode-solo'), 'solo', OKT.mode.solo);
+    fillTile(el('mode-duo'), 'duo', OKT.mode.duo);
     setText(el('mode-enter-how'), OKT.entry.how);
     /* 版の目じるし（大人が見る・2026-09-24 しげ指示「トップ画面に出す」「v◯でよい」） */
     setText(el('mode-ver'), OKT.entry.ver + OKUI.APP_VERSION);
@@ -348,7 +405,7 @@ var OKUI = {};
       cfg = OKAI.cfgOf(i);
       open = OKR.isOpen(S.save, i);
       done = OKR.isCleared(S.save, i);
-      cell = mk('div', 'lv' + (open ? ' open' : ' locked') + (done ? ' done' : ''));
+      cell = mk('div', 'lv' + (open ? ' open ku-tap' : ' locked') + (done ? ' done' : ''));
       cell.setAttribute('data-lv', String(i));
       no = mk('div', 'lv-no');
       setText(no, String(i));
@@ -367,7 +424,15 @@ var OKUI = {};
       grid.appendChild(cell);
     }
     buildStamps();
+    /* そだつ ぼう（v10）＝くろでも しろでも かった あいての 数 */
+    if (ku('meter')) { window.KU.meter(el('map-meter'), clearedCount() / OKR.LEVELS, meterText()); }
   }
+  function clearedCount() {
+    var i, n = 0;
+    for (i = 1; i <= OKR.LEVELS; i++) { if (OKR.isCleared(S.save, i)) { n++; } }
+    return n;
+  }
+  function meterText() { return OKT.map.meter + ' ' + clearedCount() + '／' + OKR.LEVELS; }
 
   function buildStamps() {
     var box = el('map-stamps'), i, n, d, any = false, t;
@@ -390,6 +455,10 @@ var OKUI = {};
     }
   }
 
+  function addDisc(node) {
+    if (node && node.insertBefore) { node.insertBefore(mk('span', 'disc'), node.firstChild); }
+  }
+
   /* いろ を えらぶ まど */
   function askColor(level) {
     var box = el('pick');
@@ -397,6 +466,9 @@ var OKUI = {};
       + level + '・' + OKAI.cfgOf(level).name + '）');
     setText(el('pick-black'), OKT.map.pickBlack);
     setText(el('pick-white'), OKT.map.pickWhite);
+    /* v10＝ボタンの 中に その いろの 大きな いし（字が 読めなくても わかる） */
+    addDisc(el('pick-black'));
+    addDisc(el('pick-white'));
     setText(el('pick-back'), OKT.map.pickBack);
     box.setAttribute('data-lv', String(level));
     show(box, true);
@@ -438,19 +510,21 @@ var OKUI = {};
 
   function turnLabel() {
     var t = el('turn');
+    /* v10＝いまの 手番の いしの いろ（b／w）を つける＝ふだの ひだりに その いろの いしが 出る */
+    var col = S.player === BLACK ? ' b' : ' w';
     if (S.duo) {
       setText(t, (S.player === BLACK ? OKT.game.black : OKT.game.white)
         + OKT.game.turnSuffix);
-      t.className = 'turn you';
+      t.className = 'turn you' + col;
       return;
     }
     if (S.player === S.childColor) {
       setText(t, OKT.game.yourTurn + '（'
         + (S.childColor === BLACK ? OKT.game.black : OKT.game.white) + '）');
-      t.className = 'turn you';
+      t.className = 'turn you' + col;
     } else {
       setText(t, OKT.game.aiTurn);
-      t.className = 'turn ai';
+      t.className = 'turn ai' + col;
     }
   }
 
@@ -538,6 +612,8 @@ var OKUI = {};
     /* たしかめ中で おく所が きまっている＝じぶんの いしを押したら「はさむ いし」の こたえ */
     if (S.check && S.target >= 0 && cell === S.player) {
       if (OKR.anchorOk(S.board, S.target, S.player, sq)) {
+        /* たしかめて ただしく おけた＝こたえた あとの 小さな 粒（KIDUI・K27） */
+        if (ku('sparkle')) { window.KU.sparkle(S.cells[S.target]); }
         place(S.target);
         return;
       }
@@ -700,6 +776,29 @@ var OKUI = {};
     setText(el('res-unlock'), '');
     setText(el('res-again'), OKT.result.again);
     setText(el('res-back'), S.duo ? OKT.result.backDuo : OKT.result.back);
+    /* v10＝ならび。まけた とき（ひとり）は みぎに ふりかえり が 出る＝ひだりへ よせる。ほかは まんなか */
+    el('scr-result').className = 'screen' + (!S.duo && r.lose ? ' rv' : '');
+    show(el('res-stars'), !S.duo);
+    show(el('res-meter'), !S.duo);
+    drawResStars();
+  }
+
+  /* この あいてに くろで かった・しろで かった（v10・KU.stars で 1つずつ）。字は ★ か ・ */
+  function drawResStars() {
+    var b, w;
+    if (S.duo) { return; }
+    b = OKR.wonWith(S.save, S.level, BLACK) ? 1 : 0;
+    w = OKR.wonWith(S.save, S.level, WHITE) ? 1 : 0;
+    if (ku('stars')) {
+      window.KU.stars(el('res-star-b'), b, b, 1);
+      window.KU.stars(el('res-star-w'), w, w, 1);
+    } else {
+      setText(el('res-star-b'), b ? '★' : '・');
+      setText(el('res-star-w'), w ? '★' : '・');
+    }
+    setText(el('res-star-bl'), OKT.game.black);
+    setText(el('res-star-wl'), OKT.game.white);
+    if (ku('meter')) { window.KU.meter(el('res-meter'), clearedCount() / OKR.LEVELS, meterText()); }
   }
 
   /* ---- まけた わけ を しらべる＝棋譜を1手ずつ。あいだに息をつぐ（判定述語P9） ---- */
@@ -780,6 +879,7 @@ var OKUI = {};
        ここでは親ごと隠れていて見えないため（査読2026-09-21） */
     setText(el('res-saveng'), '');
     if (!OKR.save(store(), S.save)) { setText(el('res-saveng'), OKT.error.saveNg); }
+    drawResStars();   /* v10＝かった いろの ほしと そだつ ぼうを 書きなおす */
 
     if (opened > 0) {
       setText(el('res-unlock'), OKT.result.unlocked);
@@ -911,7 +1011,11 @@ var OKUI = {};
       stepName = T.step3;
       if (q.verdict) {
         say = (say ? say + '。' : '') + verdictText(q.verdict);
-        if (q.verdict === 'best' && !q.sounded) { q.sounded = true; SND.good(); }
+        if (q.verdict === 'best' && !q.sounded) {
+          q.sounded = true; SND.good();
+          /* ためして いちばん いい ところを みつけた＝こたえた あとの 小さな 粒（KIDUI・K27） */
+          if (ku('sparkle')) { window.KU.sparkle(el('res-mini').childNodes[q.sq]); }
+        }
       }
     }
     setText(el('rv-step'), stepName);
@@ -1034,6 +1138,8 @@ var OKUI = {};
   /* かち の かみふぶき（2〜3秒・はですぎない） */
   function confetti() {
     var box = el('confetti'), i, d, cols = ['#0072B2', '#E69F00', '#CC79A7', '#56B4E9', '#F0E442'];
+    /* v10＝共通の 見た目（KIDUI）の 紙ふぶき（2.4秒）を つかう。出す ときは これまでと 同じ（かち・つぎが ひらいた） */
+    if (ku('confetti')) { window.KU.confetti(); return; }
     while (box.firstChild) { box.removeChild(box.firstChild); }
     show(box, true);
     for (i = 0; i < 24; i++) {
@@ -1417,6 +1523,36 @@ var OKUI = {};
     window.onorientationchange = function () { later(layout, 200); };
   }
 
+  /* ================= 押した 手ごたえ（v10・KIDUI の .press＝ふれた しゅんかんに 沈む）=================
+     ボタンと 開いている れべるの ふだ（.ku-tap）だけ。盤の マスは これまでの しくみ（.cell.press）の まま */
+  var pressed = null;
+  function pressTarget(t) {
+    var n = 0;
+    while (t && n < 6) {
+      if (t.tagName === 'BUTTON' || (typeof t.className === 'string' && (' ' + t.className + ' ').indexOf(' ku-tap ') >= 0)) { return t; }
+      t = t.parentNode;
+      n++;
+    }
+    return null;
+  }
+  function pressOn(ev) {
+    var n = pressTarget(ev.target);
+    if (pressed && pressed !== n) { delClass(pressed, 'press'); }
+    pressed = n;
+    if (n) { addClass(n, 'press'); }
+  }
+  function pressOff() { if (pressed) { delClass(pressed, 'press'); pressed = null; } }
+  function bindPress() {
+    var d = document;
+    if (!d.addEventListener) { return; }
+    d.addEventListener('touchstart', function (ev) { try { pressOn(ev); } catch (e) { /* 見た目だけ */ } }, false);
+    d.addEventListener('touchend', function () { try { pressOff(); } catch (e) { /* 見た目だけ */ } }, false);
+    d.addEventListener('touchcancel', function () { try { pressOff(); } catch (e) { /* 見た目だけ */ } }, false);
+    d.addEventListener('click', function () { try { pressOff(); } catch (e) { /* 見た目だけ */ } }, true);
+    /* ふた本の ゆびの 拡大を とめる（iOS 10 は user-scalable=no が 効かない） */
+    d.addEventListener('gesturestart', function (ev) { if (ev.preventDefault) { ev.preventDefault(); } }, false);
+  }
+
   /* ================= はじまり ================= */
   OKUI.start = function () {
     try {
@@ -1427,6 +1563,8 @@ var OKUI = {};
       buildBoard();
       buildMap();
       bind();
+      bindPress();
+      if (ku('decorate')) { window.KU.decorate(); }   /* ボタンの 絵（data-ic）。字は 変えない */
       showScreen('mode');
       layout();
       tidyUrl();

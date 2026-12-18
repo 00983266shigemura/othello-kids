@@ -109,7 +109,18 @@ def build(silent):
     check_icon()
 
     ver = app_version(srcs['__UI__'])
-    html = tpl
+    # 共通の 見た目（KIDUI・v10）＝正本 vault 30_generated/governance/cc_harness/kid_app/ui_kit/ を そのまま 写した もの
+    # （md5 の 照合は tools/check_all.zsh）。印は 1つずつ・kidui.js は ui.js より 前
+    kcss = read(os.path.join(HERE, 'kidui.css'))
+    kjs = read(os.path.join(HERE, 'kidui.js'))
+    check_es5([os.path.join(HERE, 'kidui.js')])
+    if tpl.count('/*KIDUI_CSS*/') != 1 or tpl.count('<!--KIDUI_JS-->') != 1:
+        sys.exit('ひな型の KIDUI の 埋め込み印が 1つずつ ではありません')
+    if '</style' in kcss or '</script' in kjs:
+        sys.exit('KIDUI の中に </style か </script が含まれています（埋め込むと壊れる）')
+    if tpl.find('<!--KIDUI_JS-->') > tpl.find('/*__UI__*/'):
+        sys.exit('kidui.js は ui.js より前に置く')
+    html = tpl.replace('/*KIDUI_CSS*/', kcss.rstrip('\n')).replace('<!--KIDUI_JS-->', kjs.rstrip('\n'))
     for mark, _ in PARTS:
         needle = '/*%s*/' % mark
         if needle not in html:

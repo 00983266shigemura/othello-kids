@@ -10,9 +10,10 @@ APP=/Users/shigemurasatoshi/dev/othello-kids
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 SCHEME=${1:-light}
 mkdir -p "$APP/logs"
-/usr/bin/python3 "$APP/tools/build_app.py" --silent _test.html > /dev/null || { print "✕ 無音の複製を作れない"; exit 1; }
+# v10＝無音の複製は tools/mkpage.py で作る（音の入口を ぜんぶ 塞ぐ）。ブラウザは 時間上限つきの headless_run.zsh で 開く
+/usr/bin/python3 "$APP/tools/mkpage.py" > /dev/null || { print "✕ 無音の複製を作れない"; exit 1; }
 PAGE="$APP/logs/review_probe.html"
-/usr/bin/python3 "$APP/tools/review_probe_inject.py" "$APP/_test.html" "$APP/tools/review_probe_driver.js" "$PAGE" || exit 1
+/usr/bin/python3 "$APP/tools/review_probe_inject.py" "$APP/logs/silent_index.html" "$APP/tools/review_probe_driver.js" "$PAGE" || exit 1
 FLAG="--blink-settings=preferredColorScheme=1"
 [[ "$SCHEME" == dark ]] && FLAG="--blink-settings=preferredColorScheme=0"
 ng=0
@@ -20,10 +21,10 @@ typeset -A WANT
 WANT=(s0 'おく まえ' s1 'おいた あと' s2 'あいての て' trywait 'おいて みよう' tryno 'おけないよ'
       trys1 'ひっくりかえった' trys2 'あいての て' best0 'いちばん いい' best2 'あいての て' mine 'おく まえ')
 for t in s0 s1 s2 trywait tryno trys1 trys2 best0 best2 mine; do
-  "$CHROME" --headless=new --disable-gpu --no-sandbox --allow-file-access-from-files --virtual-time-budget=60000 \
+  zsh /Users/shigemurasatoshi/dev/AI_Operating_Vault/50_tools/headless_run.zsh 180 "$CHROME" --headless=new --disable-gpu --no-sandbox --allow-file-access-from-files --virtual-time-budget=60000 \
     --window-size=1024,640 --hide-scrollbars $FLAG --mute-audio \
     --screenshot="$APP/logs/review_${SCHEME}_$t.png" "file://$PAGE#shot=$t" > /dev/null 2>&1
-  j=$("$CHROME" --headless=new --disable-gpu --no-sandbox --allow-file-access-from-files --virtual-time-budget=60000 \
+  j=$(zsh /Users/shigemurasatoshi/dev/AI_Operating_Vault/50_tools/headless_run.zsh 180 "$CHROME" --headless=new --disable-gpu --no-sandbox --allow-file-access-from-files --virtual-time-budget=60000 \
     --window-size=1024,640 --hide-scrollbars $FLAG --mute-audio \
     --dump-dom "file://$PAGE#shot=$t" 2>/dev/null | grep -o 'PROBE{.*}PROBE')
   if [[ "$j" == *'"overY":0,"overX":0'* && "$j" == *'"errs":[]'* && "$j" == *"${WANT[$t]}"* && "$j" == *'"extra":null'* ]]; then

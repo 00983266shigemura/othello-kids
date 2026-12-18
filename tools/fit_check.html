@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<!-- つよくなるオセロ ── iPad よこおき（1024×640）で 1がめんに おさまるかの 検査（CCが使う。tools/check_all.zsh・tools/shots.zsh から よぶ）
+     v10 で 足した（ちえの もり の fit_check.html を 手本に、この アプリの 画面の じゅんに 直した）。
+     ぜんぶの がめん と まど を じゅんに 出して、たて・よこの はみだしを 測る。
+     あわせて、例外が 出ないか・音が 出ない 複製か（__audioAsked＞0 かつ 音の しくみが 作られて いない）を 見る。
+     ふりかえりの 10の段は tools/review_probe.zsh が 見る（ここでは まけた 直後の 1段目 だけ）。
+     #shot=〈なまえ〉 を つけると、そこで とめて スクリーンショット用に する -->
+<html lang="ja"><head><meta charset="utf-8"><title>fit check</title></head>
+<body style="margin:0">
+<!-- 開くのは 無音の複製だけ（tools/mkpage.py が作る）。index.html を直接開かない＝試験で音を鳴らさない -->
+<iframe id="f" src="../logs/silent_index.html" style="width:1024px;height:640px;border:0;display:block"></iframe>
+<pre id="out"></pre>
+<script>
+var sz = location.hash.match(/size=(\d+)x(\d+)/) || [0, 1024, 640];
+var W = +sz[1], H = +sz[2], fails = [], n = 0, maxH = 0, maxTag = '', tags = [];
+document.getElementById('f').style.width = W + 'px'; document.getElementById('f').style.height = H + 'px';
+var shot = (location.hash.match(/shot=([a-z0-9]+)/) || [])[1] || '';
+function put(s) { document.getElementById('out').textContent += s + '\n'; }
+document.getElementById('f').onload = function () {
+  var w = this.contentWindow, d = w.document, errs = [], stopped = false;
+  w.onerror = function (m) { errs.push(String(m)); };
+  /* 撮影の ときは 出はじめの 動き（ふわっと 出る）を 止める＝出きった 姿を 撮る。ふきだしも 消さない */
+  if (shot) {
+    var noAnim = d.createElement('style'); noAnim.textContent = '*{-webkit-animation:none !important; animation:none !important;}'; d.head.appendChild(noAnim);
+    w.OKUI.POP_MS = 600000;
+  }
+  function el(id) { return d.getElementById(id); }
+  function vis(node) { return !!node && node.style.display !== 'none' && node.offsetParent !== null; }
+  /* はみだし＝ページ全体の たて・よこ と、出ている まど（.veil）の 中身 */
+  function meas(tag) {
+    var de = d.documentElement, h = Math.max(de.scrollHeight, d.body.scrollHeight), wd = Math.max(de.scrollWidth, d.body.scrollWidth), vs, i;
+    n++; tags.push(tag);
+    if (h > maxH) { maxH = h; maxTag = tag; }
+    if (h > H || wd > W) { fails.push(tag + ' たて=' + h + ' よこ=' + wd); }
+    /* おうちのひと（#grown）は 大人の 画面＝対局の 記録（さいだい 50局）を ならべるので、まどの 中で たてに うごかす 作り（はみだしの 外）。
+       子が 見る まど（いろえらび・ききかえし）と 大人の けす かくにん は 1がめんに おさめる */
+    vs = d.getElementsByClassName('veil');
+    for (i = 0; i < vs.length; i++) {
+      if (vs[i].id !== 'grown' && vs[i].style.display !== 'none' && vs[i].scrollHeight > vs[i].clientHeight + 1) { fails.push(tag + ' まど ' + vs[i].id + ' たて=' + vs[i].scrollHeight); }
+    }
+    if (vis(el('fatal'))) { errs.push(tag + ' こまったときの 画面が 出た'); }
+    if (shot === tag) { stopped = true; put('SHOT=' + shot); document.getElementById('out').style.display = 'none'; }
+    return stopped;
+  }
+  function S() { return w.OKUI.state; }
+  function after(ms, fn) { setTimeout(function () { if (stopped) { return; } try { fn(); } catch (e) { fin('例外 ' + e + (e && e.stack ? ' ' + e.stack : '')); } }, ms); }
+  /* はさめない あき マス／はさむ じぶんの いし */
+  function noFlipSq() { var s = S(), i; for (i = 0; i < 64; i++) { if (s.board[i] === 0 && w.OK.countFlips(s.board, i, s.player) === 0) { return i; } } return -1; }
+  function anchorSq(t) { var s = S(), i; for (i = 0; i < 64; i++) { if (s.board[i] === s.player && w.OKR.anchorOk(s.board, t, s.player, i)) { return i; } } return -1; }
+  /* 子の手＝かど → いちばん おおく かえる（よわい あいてに かちやすい）。bad＝かどの となりを さきに（まけやすい） */
+  var BAD = [1, 8, 9, 6, 14, 15, 48, 49, 57, 54, 55, 62];
+  function pick(legal, bad) {
+    var s = S(), i, best = legal[0], bn = -1, k;
+    for (i = 0; i < legal.length; i++) {
+      if (bad && BAD.indexOf(legal[i]) >= 0) { return legal[i]; }
+      if (!bad && (legal[i] === 0 || legal[i] === 7 || legal[i] === 56 || legal[i] === 63)) { return legal[i]; }
+      k = w.OK.countFlips(s.board, legal[i], s.player);
+      if (k > bn) { bn = k; best = legal[i]; }
+    }
+    return best;
+  }
+  /* 1局を さいごまで うつ（ふたり＝どちらの 手も 人）。たしかめ中なら はさむ いしを おす */
+  function playOut(bad, done) {
+    var tries = 0;
+    function poll() {
+      var s = S(), legal;
+      if (s.screen === 'result') { done(); return; }
+      if (++tries > 8000) { fin('1局が おわらない'); return; }
+      if (!s.busy && (s.duo || s.player === s.childColor)) {
+        if (s.check && s.target >= 0) { w.OKUI.tapCell(anchorSq(s.target)); }
+        else {
+          legal = w.OK.legalMoves(s.board, s.player);
+          if (legal.length) { w.OKUI.tapCell(pick(legal, bad)); }
+        }
+      }
+      after(25, poll);
+    }
+    poll();
+  }
+  function mouse(node, type) { var ev = d.createEvent('MouseEvents'); ev.initEvent(type, true, true); node.dispatchEvent(ev); }
+  function fin(extra) {
+    if (stopped) { return; }
+    stopped = true;
+    if (extra) { errs.push(extra); }
+    var asked = w.__audioAsked, ctx = null;
+    try { ctx = w.OKUI.ensureAudio(); } catch (e) { ctx = 'err'; }
+    var silent = (typeof asked === 'number' && asked > 0 && ctx === null);
+    put('MEASURED=' + n + ' MAXH=' + maxH + ' at ' + maxTag);
+    put('TAGS=' + tags.join(','));
+    put('ERRS=' + errs.length + (errs.length ? ' ' + errs.join(' | ') : ''));
+    put('AUDIO asked=' + asked + ' ctx=' + (ctx === null ? 'なし' : 'あり') + ' → ' + (silent ? '無音' : '無音でない'));
+    put(fails.length === 0 && errs.length === 0 && silent && n >= 15 ? 'FIT=PASS' : 'FIT=FAIL measured=' + n + ' ' + (silent ? '' : '無音化が効いていない ') + fails.slice(0, 12).join(' / ') + ' ' + errs.slice(0, 6).join(' | '));
+  }
+
+  try {
+    /* 記録を まっさらに して はじめる（この 複製の 中だけ） */
+    S().save = w.OKR.wipe(w.localStorage);
+    w.OKUI.buildAll && w.OKUI.buildAll();
+    if (meas('home')) { return; }
+    el('mode-solo').click();
+    if (meas('map')) { return; }
+    mouse(el('map-grid').querySelector('[data-lv="1"]'), 'click');
+    if (meas('pick')) { return; }
+    el('pick-black').click();
+    after(300, function () {
+      if (meas('play')) { return; }
+      /* はさめない 所＝カード 1まい・ルールの 絵・たしかめ の せつめい */
+      w.OKUI.tapCell(noFlipSq());
+      if (meas('pop')) { return; }
+      var t = w.OK.legalMoves(S().board, S().player)[0];
+      w.OKUI.tapCell(t);
+      if (meas('target')) { return; }
+      el('give-up').click();
+      if (meas('quit')) { return; }
+      el('quit-no').click();
+      playOut(false, function () {
+        after(3000, function () {
+          if (meas('result')) { return; }
+          el('res-back').click();
+          if (meas('mapafter')) { return; }
+          mouse(el('grown-btn'), 'mousedown');
+          after(3200, function () {
+            mouse(el('grown-btn'), 'mouseup');
+            if (meas('grown')) { return; }
+            el('g-wipe').click();
+            if (meas('wipe')) { return; }
+            el('wipe-no').click();
+            el('grown-close').click();
+            el('map-back').click();
+            el('mode-duo').click();
+            after(300, function () {
+              if (meas('duo')) { return; }
+              playOut(false, function () {
+                after(3000, function () {
+                  if (meas('resultduo')) { return; }
+                  el('res-back').click();
+                  if (meas('homeafter')) { return; }
+                  /* まけて ふりかえり（れべる20・かどの となりへ わざと おく） */
+                  w.OKUI.startGame(20, 1, false);
+                  playOut(true, function () {
+                    if (vis(el('res-judging')) && meas('judging')) { return; }
+                    var k = 0;
+                    (function wait() {
+                      if (w.OKUI.review() || (S().result && !S().result.lose)) {
+                        after(300, function () { if (meas('lose')) { return; } fin(''); });
+                        return;
+                      }
+                      if (++k > 2000) { fin('ふりかえりが 出ない'); return; }
+                      after(50, wait);
+                    })();
+                  });
+                });
+              });
+            });
+          });
+        });
+      });
+    });
+  } catch (e) {
+    fin('例外 ' + e + (e && e.stack ? ' ' + e.stack : ''));
+  }
+};
+</script>
+</body></html>

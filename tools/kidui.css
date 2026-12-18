@@ -1,0 +1,212 @@
+/* ===== KIDUI 1＝息子向けアプリ 共通の 見た目（正本＝vault 30_generated/governance/cc_harness/kid_app/ui_kit/kidui.css）=====
+   各アプリは この ファイルを src/kidui.css へ そのまま 写し、build_app.py が template.html の KIDUI_CSS の 印へ 埋め込む（md5 の 照合は check_all）。
+   端末＝2012年の iPad（iOS 10.3.3・Safari 10.1）。使うのは CSS 変数・flex（-webkit- つき）・transform・@keyframes まで。gap・grid の 新しい書き方・backdrop-filter は 使わない。
+   考え方（6さい）＝①押す所は 大きく 立体に（押せると 一目で 分かる）②1画面に 主役の ボタンは 1つ ③字は 丸く 太く 大きく ④色は 役割ごとに 固定 ⑤動きは 押した 返事と 場面の 切りかえ だけ（問題を 出している 間は 飾りを 動かさない）。
+   正誤は 色だけで 分けない＝せいかい は あお＋✓、ちがう は だいだい＋！（記号は 各アプリの 文が 持つ） */
+:root{
+  color-scheme: light dark;
+  --ink:#2a2420; --ink-soft:#6f665d; --line:#e4dccd; --line-d:#d3c8b4; --card:#fffdf7; --paper:#ffffff;
+  --ground:#fbf3df; --ground2:#f5e8c6;
+  --ao:#2e86de; --ao-d:#1f64ad; --ao-bg:#e4f1ff; --ao-ink:#1f64ad;
+  --daidai:#ff9f1a; --daidai-d:#d47a00; --daidai-bg:#fff0d2; --daidai-ink:#8a4f00; --on-daidai:#4a2a00;
+  --midori:#34b36a; --midori-d:#23874d; --midori-bg:#e2f6e9; --ryokuao:#34b36a;
+  --murasaki:#9b6ce3; --murasaki-d:#7449b8; --on-murasaki:#ffffff;
+  --momo:#f2668f; --momo-d:#c7446b;
+  --mizu:#3fbdf0; --mizu-d:#1f93c4; --on-mizu:#0d3550;
+  --ki:#ffd33d; --ki-d:#d9a800; --on-ki:#4a3a00;
+  --shu:#f0623a; --aka:#ee5a52;
+  --nashi:#8f9aa5; --nashi-d:#6b7681;
+  --on-accent:#ffffff; --locked:#f1ece0;
+  --ku-r:22px; --ku-r-s:16px;
+}
+/* 暗い 画面の 設定（新しい 端末で 開いた とき）＝紙と 字だけ 切りかえる。ボタンと 絵の 色は 明るい 画面と 同じ。
+   息子の iPad（iOS 10）には 暗い 画面が 無い＝ふだん 見るのは 上の 明るい 色 */
+@media (prefers-color-scheme: dark){
+  :root{
+    --ink:#eef1ec; --ink-soft:#b3bdb4; --line:#3b4640; --line-d:#2c352f; --card:#232b27; --paper:#2d3731;
+    --ground:#161d19; --ground2:#1c2620; --ao-bg:#15344f; --ao-ink:#8cc4ff; --daidai-bg:#3f2f10; --daidai-ink:#ffc266;
+    --midori-bg:#17382a; --locked:#1e2521;
+  }
+}
+*{box-sizing:border-box;}
+html{font-size:24px;}
+html,body{margin:0; padding:0;}
+body{
+  background-color:var(--ground);
+  /* うすい 水玉＝紙の 手ざわり（動かない・1色） */
+  background-image:-webkit-radial-gradient(var(--ground2) 14%, rgba(255,255,255,0) 15%);
+  background-image:radial-gradient(var(--ground2) 14%, rgba(255,255,255,0) 15%);
+  background-size:44px 44px;
+  color:var(--ink);
+  font-family:"Hiragino Maru Gothic ProN","HiraMaruProN-W4","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  font-size:0.92rem; line-height:1.6; font-weight:bold;
+  -webkit-text-size-adjust:100%; -webkit-user-select:none; user-select:none;
+  -webkit-tap-highlight-color:rgba(0,0,0,0); -webkit-touch-callout:none;
+}
+h1{font-size:1.33rem; margin:4px 0 2px; line-height:1.3; letter-spacing:0.02em;}
+h2{font-size:1.08rem; margin:8px 0; line-height:1.3;}
+p{margin:6px 0;}
+.note{color:var(--ink-soft); font-size:0.67rem; font-weight:normal;}
+
+/* ---- 場面の 切りかえ＝ふわっと 出る（0.22秒・1回）。濃さだけ 変える（はみだしを 作らない） ---- */
+.screen{ -webkit-animation:ku-in 0.22s ease-out 1; animation:ku-in 0.22s ease-out 1; }
+/* 場面には transform を 掛けない＝中の かさねる 枠（position:fixed の ずかんの 大きな 絵）の 基準が 画面から 場面へ 変わって しまうため */
+@-webkit-keyframes ku-in{0%{opacity:0;}100%{opacity:1;}}
+@keyframes ku-in{0%{opacity:0;}100%{opacity:1;}}
+@-webkit-keyframes ku-pop{0%{opacity:0; -webkit-transform:scale(0.94);}100%{opacity:1; -webkit-transform:scale(1);}}
+@keyframes ku-pop{0%{opacity:0; transform:scale(0.94);}100%{opacity:1; transform:scale(1);}}
+
+/* ---- ボタン＝立体（下の ふち が 濃い）。押すと 沈む。色は 役割で 決める：あお＝すすむ／はい色＝もどる・やめる／だいだい＝きめる ---- */
+button{
+  font-family:inherit; font-size:0.92rem; font-weight:bold; line-height:1.3; letter-spacing:0.02em;
+  -webkit-appearance:none; appearance:none; border:0; border-radius:var(--ku-r-s);
+  padding:12px 22px 16px; min-height:64px; color:var(--on-accent); background:var(--ao); cursor:pointer;
+  -webkit-box-shadow:inset 0 -6px 0 rgba(0,0,0,0.2), 0 3px 0 rgba(60,40,10,0.12);
+  box-shadow:inset 0 -6px 0 rgba(0,0,0,0.2), 0 3px 0 rgba(60,40,10,0.12);
+  touch-action:manipulation; vertical-align:middle;
+}
+button.sub{background:var(--nashi);}
+button.go{background:var(--daidai); color:var(--on-daidai);}
+button.small{font-size:0.67rem; min-height:48px; padding:8px 16px 12px; border-radius:14px;
+  -webkit-box-shadow:inset 0 -4px 0 rgba(0,0,0,0.2), 0 2px 0 rgba(60,40,10,0.12); box-shadow:inset 0 -4px 0 rgba(0,0,0,0.2), 0 2px 0 rgba(60,40,10,0.12);}
+button.big{font-size:1.17rem; min-height:76px; padding:14px 44px 20px; border-radius:var(--ku-r);}
+button[disabled]{opacity:0.45;}
+/* 押した 手ごたえ（K26）＝ふれた しゅんかんに 沈んで ちぢみ（0.05秒）、はなすと 行き過ぎて 戻る（0.22秒） */
+button,.choice,.ku-tap{
+  -webkit-transition:-webkit-transform 0.22s cubic-bezier(0.34,1.56,0.64,1), -webkit-box-shadow 0.22s ease;
+  transition:transform 0.22s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.22s ease;
+}
+.press{
+  -webkit-transform:translateY(3px) scale(0.94); transform:translateY(3px) scale(0.94);
+  -webkit-transition-duration:0.05s; transition-duration:0.05s;
+}
+button.press{-webkit-box-shadow:inset 0 -2px 0 rgba(0,0,0,0.2), 0 0 0 rgba(60,40,10,0.12); box-shadow:inset 0 -2px 0 rgba(0,0,0,0.2), 0 0 0 rgba(60,40,10,0.12);}
+/* ボタンの 中の 絵（KU.decorate が data-ic の 名前で 入れる） */
+.ku-ic{display:inline-block; width:1.15em; height:1.15em; vertical-align:-0.22em; margin-right:0.3em;}
+.ku-ic svg{display:block; width:100%; height:100%;}
+.ku-ic.only{margin-right:0;}
+
+/* ---- カード（紙）---- */
+.ku-card,.qbox,.res,.story,.egg-row,.grown{
+  background:var(--card); border:3px solid var(--line); border-radius:var(--ku-r);
+  -webkit-box-shadow:0 5px 0 var(--line-d); box-shadow:0 5px 0 var(--line-d);
+}
+
+/* ---- 上の 帯（もどる・すすみぐあい・よむ）---- */
+.head{overflow:hidden; padding-bottom:4px;}
+.head h1{float:left;}
+.head .right{float:right; margin-top:4px;}
+.qbar{overflow:hidden; font-size:0.67rem; color:var(--ink-soft); min-height:52px;}
+.qbar > span{display:inline-block; margin:12px 10px 0 0; vertical-align:top;}
+/* すすみぐあいの 玉（KU.dots）＝おわった 問題は ぬり、いまの 問題は 大きい わ、これからは うすい わ */
+.ku-dots{display:inline-block; margin:9px 12px 0 4px; vertical-align:top; white-space:nowrap; line-height:0;}
+.ku-dots i{display:inline-block; width:22px; height:22px; margin:5px 4px; border-radius:50%; background:var(--paper); border:4px solid var(--line-d); vertical-align:middle;}
+.ku-dots i.done{background:var(--ao); border-color:var(--ao-d);}
+.ku-dots i.now{width:30px; height:30px; margin:1px 2px; background:var(--ki); border-color:var(--daidai);}
+.ku-dots.many i{width:14px; height:14px; margin:9px 2px; border-width:3px;}
+.ku-dots.many i.now{width:22px; height:22px; margin:5px 1px;}
+
+/* ---- もんだい と えらぶ カード ---- */
+.qbox{padding:12px; margin:8px 0; text-align:center;}
+.qtext{font-size:1rem; font-weight:bold; margin:2px 0 8px; word-break:keep-all; line-height:1.45;}
+.choices{display:-webkit-flex; display:flex; -webkit-flex-wrap:wrap; flex-wrap:wrap; -webkit-justify-content:center; justify-content:center; margin-top:6px;}
+.choice{
+  width:46%; max-width:210px; margin:1.5%; background:var(--card); border:5px solid var(--line-d); border-radius:var(--ku-r);
+  padding:8px 8px 4px; text-align:center; cursor:pointer; position:relative;
+  -webkit-box-shadow:0 6px 0 var(--line-d); box-shadow:0 6px 0 var(--line-d);
+}
+.choice.press{-webkit-box-shadow:0 2px 0 var(--line-d); box-shadow:0 2px 0 var(--line-d);}
+.choice canvas{display:block; margin:0 auto; max-width:100%;}
+.choice .mark{font-size:0.75rem; min-height:1.5em; line-height:1.5; font-weight:bold; white-space:nowrap;}
+.choice.right{border-color:var(--ao); background:var(--ao-bg); -webkit-box-shadow:0 6px 0 var(--ao-d); box-shadow:0 6px 0 var(--ao-d);
+  -webkit-animation:ku-hop 0.45s ease-out 1; animation:ku-hop 0.45s ease-out 1;}
+.choice.right .mark{color:var(--ao-ink);}
+.choice.wrong{border-color:var(--daidai); background:var(--daidai-bg); -webkit-box-shadow:0 6px 0 var(--daidai-d); box-shadow:0 6px 0 var(--daidai-d);
+  -webkit-animation:ku-nod 0.4s ease-out 1; animation:ku-nod 0.4s ease-out 1;}
+.choice.wrong .mark{color:var(--daidai-ink);}
+/* せいかい＝その場で 小さく はずむ（K27）。ちがう＝小さく 1回 かしげる（ゆれ・点滅は しない） */
+@-webkit-keyframes ku-hop{0%{-webkit-transform:scale(1);}35%{-webkit-transform:scale(1.07) translateY(-6px);}70%{-webkit-transform:scale(0.98);}100%{-webkit-transform:scale(1);}}
+@keyframes ku-hop{0%{transform:scale(1);}35%{transform:scale(1.07) translateY(-6px);}70%{transform:scale(0.98);}100%{transform:scale(1);}}
+@-webkit-keyframes ku-nod{0%{-webkit-transform:rotate(0);}40%{-webkit-transform:rotate(-2.5deg);}100%{-webkit-transform:rotate(0);}}
+@keyframes ku-nod{0%{transform:rotate(0);}40%{transform:rotate(-2.5deg);}100%{transform:rotate(0);}}
+
+/* ---- ことばの 帯（せいかい・ヒント）＝色＋左の しるし（KU.say が 形を 入れる。class は 各アプリの msg good／warn の まま）---- */
+.msg{text-align:center; font-size:0.83rem; min-height:1.6em; margin:8px 0; line-height:1.45; border-radius:var(--ku-r-s); padding:6px 12px; word-break:keep-all;}
+.msg.good{color:var(--ao-ink); background:var(--ao-bg); border:3px solid var(--ao);}
+.msg.warn{color:var(--daidai-ink); background:var(--daidai-bg); border:3px solid var(--daidai);}
+.msg.good:before{content:"\2713\00a0";}
+.msg.warn:before{content:"\ff01\00a0";}
+.playfoot{text-align:center;}
+/* つぎへ＝こたえた あとの 主役。出た ときに 2回だけ はずんで 知らせる（止まらない 動きは 入れない） */
+#next-btn{font-size:1.17rem; min-height:76px; padding:14px 48px 20px; border-radius:var(--ku-r); background:var(--daidai); color:var(--on-daidai);
+  -webkit-animation:ku-nudge 0.6s ease-out 2; animation:ku-nudge 0.6s ease-out 2;}
+@-webkit-keyframes ku-nudge{0%{-webkit-transform:scale(1);}40%{-webkit-transform:scale(1.06);}100%{-webkit-transform:scale(1);}}
+@keyframes ku-nudge{0%{transform:scale(1);}40%{transform:scale(1.06);}100%{transform:scale(1);}}
+#next-btn.press{-webkit-animation:none; animation:none;}
+
+/* ---- 制限時間の ぼう＝長さ＋のこりの 数（色だけに たよらない）---- */
+.tbar{position:relative; height:26px; margin:6px auto 0; max-width:640px; background:var(--paper); border:3px solid var(--line-d); border-radius:13px; overflow:hidden;}
+.tbar-fill{position:absolute; left:0; top:0; bottom:0; width:100%; background:var(--midori); -webkit-transition:width 0.25s linear; transition:width 0.25s linear;}
+.tbar.mid .tbar-fill{background:var(--daidai);}
+.tbar.low .tbar-fill{background:var(--shu);}
+.tbar-txt{position:relative; display:block; text-align:center; font-size:0.63rem; font-weight:bold; line-height:20px; color:var(--ink);}
+
+/* ---- けっか ---- */
+.res{padding:16px; text-align:center;}
+.res button{margin:8px 8px;}
+.stars{font-size:1.9rem; letter-spacing:6px; color:var(--daidai); line-height:1.2; text-shadow:0 3px 0 rgba(160,90,0,0.25);}
+/* そだつ ぼう（KU.meter）＝あと どれだけで つぎに なるかを 長さで 見せる */
+.ku-meter{position:relative; height:28px; background:var(--paper); border:3px solid var(--line-d); border-radius:14px; overflow:hidden;}
+.ku-meter b{position:absolute; left:0; top:0; bottom:0; width:0; background:var(--midori); border-radius:0 11px 11px 0; -webkit-transition:width 0.6s ease-out; transition:width 0.6s ease-out;}
+.ku-meter span{position:relative; display:block; text-align:center; font-size:0.63rem; line-height:22px; color:var(--ink);}
+
+/* ---- ずかん ---- */
+.zlist{overflow:hidden;}
+.zcard{float:left; background:var(--card); border:3px solid var(--line); border-radius:14px; text-align:center;
+  -webkit-box-shadow:0 3px 0 var(--line-d); box-shadow:0 3px 0 var(--line-d);}
+button.zcard{min-height:0; color:var(--ink); font-weight:bold; line-height:inherit; background:var(--card); border-color:var(--ki-d);
+  -webkit-box-shadow:0 3px 0 var(--ki-d); box-shadow:0 3px 0 var(--ki-d);}
+button.zcard.press{-webkit-box-shadow:0 1px 0 var(--ki-d); box-shadow:0 1px 0 var(--ki-d);}
+.zcard.none{color:var(--nashi); background:var(--locked); border-style:dashed; -webkit-box-shadow:none; box-shadow:none;}
+.zcard.none canvas,.zcard.none img{opacity:0.3;}
+.zbig{position:fixed; left:0; top:0; right:0; bottom:0; background:rgba(40,28,10,0.55); z-index:40;}
+.zbig-in{position:absolute; left:4%; right:4%; top:5%; bottom:5%; background:var(--card); border:4px solid var(--ki-d); border-radius:28px; padding:16px; overflow:hidden;
+  -webkit-animation:ku-pop 0.2s ease-out 1; animation:ku-pop 0.2s ease-out 1;}
+.zb-name{font-size:1.08rem; font-weight:bold; line-height:1.3; margin:6px 0 14px; padding:6px 14px; border-radius:14px; background:var(--ki); color:var(--on-ki); word-break:break-all;}
+.zb-text{font-size:0.92rem; line-height:1.65; color:var(--ink); font-weight:normal;}
+.zb-text p{margin:0 0 12px; padding-left:1em; text-indent:-1em;}
+
+/* ---- おとなのひと（大人の 画面＝小さい 字・ふつうの 太さ・立体に しない）---- */
+.grown{padding:10px 14px; font-size:0.58rem; line-height:1.4; font-weight:normal; -webkit-box-shadow:none; box-shadow:none;}
+.grown table{border-collapse:collapse; width:100%; margin:6px 0;}
+.grown th,.grown td{border:1px solid var(--line-d); padding:2px 6px; text-align:left;}
+.grown input,.grown select{font-family:inherit; font-size:0.67rem; padding:4px; border:1px solid var(--line-d); border-radius:8px; width:100%; color:var(--ink); background:var(--paper);}
+.grown label{display:block; margin-top:4px;}
+.grown h3{margin:4px 0; font-size:0.67rem;}
+.grown ul{margin:4px 0; padding-left:1.2em;}
+.grown p{margin:4px 0;}
+#scr-grown button{min-height:0; padding:8px 14px 10px; font-size:0.63rem; border-radius:10px; -webkit-box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18); box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18);}
+#reset-2{background:var(--murasaki);}
+
+/* ---- エラーの 帯（K30）---- */
+.err-band,#err-band{position:fixed; left:0; right:0; bottom:0; z-index:9999; background:var(--daidai-bg); color:var(--ink); border-top:4px solid var(--daidai); padding:8px 14px; text-align:left;}
+.err-band .err-1,#err-band .err-1{font-size:0.83rem; font-weight:bold;}
+.err-band .err-2,#err-band .err-2{font-size:0.5rem; font-weight:normal; color:var(--ink-soft); word-break:break-all; line-height:1.3;}
+
+/* ---- こたえた あとの 飾り（KU.sparkle・KU.confetti・KU.float）＝画面に かさねる 層。さわれない・はみださない ---- */
+#ku-fx{position:fixed; left:0; top:0; right:0; bottom:0; overflow:hidden; pointer-events:none; z-index:60;}
+/* 粒と 紙ふぶきは transition で 動かす（行き先は kidui.js が あとから 入れる。keyframes の 中で 変数を 使わない＝古い Safari でも 同じ） */
+.ku-p{position:absolute; width:14px; height:14px; margin:-7px 0 0 -7px; border-radius:50%; opacity:1;
+  -webkit-transform:translate(0,0) scale(0.4); transform:translate(0,0) scale(0.4);
+  -webkit-transition:-webkit-transform 0.6s ease-out, opacity 0.6s ease-in; transition:transform 0.6s ease-out, opacity 0.6s ease-in;}
+.ku-c{position:absolute; top:-24px; width:12px; height:18px; border-radius:3px; opacity:1;
+  -webkit-transition:-webkit-transform 2.4s linear, opacity 0.4s linear 2s; transition:transform 2.4s linear, opacity 0.4s linear 2s;}
+.ku-f{position:absolute; font-size:1.25rem; font-weight:bold; color:var(--ao-ink); white-space:nowrap; opacity:0; text-shadow:0 2px 0 var(--paper), 2px 0 0 var(--paper), -2px 0 0 var(--paper), 0 -2px 0 var(--paper);
+  -webkit-animation:ku-f 0.9s ease-out 1; animation:ku-f 0.9s ease-out 1;}
+@-webkit-keyframes ku-f{0%{opacity:0; -webkit-transform:translate(-50%,0) scale(0.6);}20%{opacity:1; -webkit-transform:translate(-50%,-14px) scale(1.1);}100%{opacity:0; -webkit-transform:translate(-50%,-70px) scale(1);}}
+@keyframes ku-f{0%{opacity:0; transform:translate(-50%,0) scale(0.6);}20%{opacity:1; transform:translate(-50%,-14px) scale(1.1);}100%{opacity:0; transform:translate(-50%,-70px) scale(1);}}
+/* ほし＝1つずつ ぽん と 出る（KU.stars） */
+.ku-star{display:inline-block; -webkit-animation:ku-star 0.35s cubic-bezier(0.34,1.56,0.64,1) 1 backwards; animation:ku-star 0.35s cubic-bezier(0.34,1.56,0.64,1) 1 backwards;}
+.ku-star.off{color:var(--line-d); text-shadow:none;}
+@-webkit-keyframes ku-star{0%{opacity:0; -webkit-transform:scale(0.2) rotate(-40deg);}100%{opacity:1; -webkit-transform:scale(1) rotate(0);}}
+@keyframes ku-star{0%{opacity:0; transform:scale(0.2) rotate(-40deg);}100%{opacity:1; transform:scale(1) rotate(0);}}

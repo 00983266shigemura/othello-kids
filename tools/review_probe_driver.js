@@ -7,12 +7,17 @@
   out.id = 'probe-out';
   out.style.cssText = 'position:fixed;left:-9999px;top:0;';
   document.body.appendChild(out);
+  /* はみだしは iPad よこおきの たて 640 で 測る（v10）。
+     Chrome の 画面なし起動の --dump-dom では、--window-size=1024,640 でも 中の たて（innerHeight）が 497 に なる（実測 2026-12-18）。
+     けっかの 画面の ならびは たての 長さに よらないので、たては 640 と くらべる（よこは これまでどおり 中の はば と くらべる） */
+  var IPAD_H = 640;
   function done(extra) {
     var de = document.documentElement;
     var R = OKUI.review();
     var res = {
       shot: want, log: log, extra: extra || null,
-      overY: de.scrollHeight - innerHeight, overX: de.scrollWidth - innerWidth,
+      overY: Math.max(0, de.scrollHeight - Math.max(innerHeight, IPAD_H)), overX: de.scrollWidth - innerWidth,
+      inner: innerWidth + 'x' + innerHeight,
       step: (document.getElementById('rv-step') || {}).textContent,
       say: (document.getElementById('rv-say') || {}).textContent,
       note: (document.getElementById('res-mini-note') || {}).textContent,
