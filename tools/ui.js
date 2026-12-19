@@ -15,7 +15,7 @@ var OKUI = {};
 
   /* このファイルを直したら この数字を +1 する。version.txt にも同じ数字が書かれる
      （build_app.py が自動で書く）＝古いファイルを持っている端末が取り直せる。 */
-  OKUI.APP_VERSION = 10;
+  OKUI.APP_VERSION = 11;
 
   /* まけた わけの しらべ を、何ミリ秒ぶん まとめて 進めてから 息をつぐか。
      0 にすると かたまりは いちばん小さくなるが、60手ぶん 待ち時間が積み上がる。
@@ -1295,28 +1295,24 @@ var OKUI = {};
     if (location.search.indexOf('v=') < 0) { return; }
     try { history.replaceState(null, '', location.pathname); } catch (e) { /* 見ためだけ */ }
   }
+  function bootOk() { try { if (window.KU && window.KU.bootOk) { window.KU.bootOk(); } } catch (e) { /* おおいは 8秒で 自分で 消える */ } }
   function checkUpdate() {
     var x;
-    if (!window.XMLHttpRequest) { return; }
-    try { x = new XMLHttpRequest(); } catch (e) { return; }
-    try { x.open('GET', 'version.txt?t=' + (new Date()).getTime(), true); } catch (e2) { return; }
+    if (!window.XMLHttpRequest) { bootOk(); return; }
+    try { x = new XMLHttpRequest(); } catch (e) { bootOk(); return; }
+    try { x.open('GET', 'version.txt?t=' + (new Date()).getTime(), true); } catch (e2) { bootOk(); return; }
     x.onreadystatechange = function () {
-      if (x.readyState !== 4 || x.status !== 200) { return; }
-      var v = parseInt(String(x.responseText).replace(/[^0-9]/g, ''), 10);
-      var now = (new Date()).getTime(), last = null, part;
-      if (!(v > OKUI.APP_VERSION)) { return; }
-      try { last = sessionStorage.getItem(UPD_KEY); } catch (e3) { /* 無くても進む */ }
-      if (last) {
-        part = String(last).split(':');
-        if (part[0] === String(v) && (now - parseInt(part[1], 10)) < 30000) { return; }
-      }
+      var v;
+      if (x.readyState !== 4) { return; }
+      if (x.status !== 200) { bootOk(); return; }
+      v = parseInt(String(x.responseText).replace(/[^0-9]/g, ''), 10);
       /* あそんでいる さいちゅうに 取り直すと 局が消えるので、ちずに いるときだけ
          取り直す（査読2026-09-21）。対局中なら 次に ちずへ もどった ときに 取り直す */
-      if (S.screen !== 'map' && S.screen !== 'mode') { return; }
-      try { sessionStorage.setItem(UPD_KEY, v + ':' + now); } catch (e4) { /* 無くても進む */ }
-      location.replace('./?v=' + v);
+      if (!(v > OKUI.APP_VERSION) || (S.screen !== 'map' && S.screen !== 'mode') || !window.KU || !window.KU.bootGo) { bootOk(); return; }
+      /* 新しい 版＝おおいの まま 入れかえる（30秒の くりかえし止め・しまう しくみの とちゅうは 待つ＝KIDUI の D12） */
+      window.KU.bootGo(v, UPD_KEY);
     };
-    try { x.send(null); } catch (e5) { /* 通信できない置き方でも あそべる */ }
+    try { x.send(null); } catch (e5) { bootOk(); }
   }
 
   /* ================= つうしんが なくても あそべる（はんすう5・2026-09-23 しげ指示） =================

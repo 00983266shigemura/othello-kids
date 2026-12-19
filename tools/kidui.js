@@ -151,3 +151,68 @@
 
   global.KU = KU;
 })(window);
+
+/* ===== KUBOOT＝ひらいた ときに 古い 版の 画面を 見せない（2026-12-20・D12）=====
+   しくみ＝端末に しまった 古い 版が まず 出て、あとから 新しい 版へ 入れかわる。そこで 画面の 一番 上に
+   紙と 同じ 色の おおい（id="ku-boot"・body の 最初に 置く）を かけて おき、版を たしかめてから 外す。
+     KU.bootOk()        版は 新しい（または 通信が ない）＝おおいを 外す
+     KU.bootGo(v, key)  新しい 版 v が ある＝おおいの まま 入れかえる。しまう しくみ（appcache）が
+                        とちゅう なら 終わるのを 待って 同じ アドレスで 開きなおす（とちゅうで よそへ 移ると
+                        しまいなおしが 止まり、次も 古い 版が 出る）。それ以外は ./?v=v へ 移る。
+                        30秒 以内に 同じ v で 2回 目なら くりかえさずに 外す（key＝記録の 名前）。
+   この 台本は 読まれた ときに 自分で 始まる（3秒 決まらなければ 外す・CSS でも 8秒で 消える）。
+   古い 書き方だけ（var と function）・全部 try で かこむ＝失敗しても 遊びは 止まらない。
+   KIDUI を 使わない アプリ（おかえりクエスト・つよくなるオセロ）は この かたまりを そのまま 写す。 */
+(function (global) {
+  'use strict';
+  var doc = global.document, KU = global.KU || (global.KU = {});
+  var st = { going: 0, t: null, tGo: null, tMsg: null };
+  function byId(id) { try { return doc.getElementById(id); } catch (e) { return null; } }
+  function msg(s) { var m = byId('ku-boot-msg'); if (m) { m.textContent = s; } }
+  function fill(p) { var f = byId('ku-boot-fill'); if (f) { f.style.width = Math.max(4, Math.min(100, Math.round(p * 100))) + '%'; } }
+  function hide() {
+    var c = byId('ku-boot');
+    if (st.t) { global.clearTimeout(st.t); st.t = null; }
+    if (c) { c.style.display = 'none'; }
+  }
+  function showUpd() {
+    var c = byId('ku-boot');
+    if (!c) { return; }
+    c.className = 'ku-boot ku-boot-upd'; c.style.display = '';
+    msg('あたらしく なるよ'); fill(0);
+  }
+  function jump(v) {
+    try { global.location.replace('./?v=' + v); } catch (e) { st.going = 0; hide(); }
+  }
+  function acStatus() { try { return global.applicationCache ? global.applicationCache.status : -1; } catch (e) { return -1; } }
+  KU.bootOk = function () { if (st.going) { return; } hide(); };
+  KU.bootGo = function (v, key) {
+    var now = (new Date()).getTime(), last = null, part, s;
+    try {
+      if (st.going) { return; }
+      try { last = global.sessionStorage.getItem(key); } catch (e1) { last = null; }
+      if (last) { part = String(last).split(':'); if (part[0] === String(v) && (now - parseInt(part[1], 10)) < 30000) { hide(); return; } }
+      try { global.sessionStorage.setItem(key, v + ':' + now); } catch (e2) { /* 無くても 進む */ }
+      st.going = v; showUpd();
+      s = acStatus();
+      if (s === 4) { try { global.applicationCache.swapCache(); } catch (e3) { /* つぎに */ } global.location.reload(); return; }
+      if (s === 2 || s === 3) { st.tGo = global.setTimeout(function () { jump(v); }, 120000); return; }
+      jump(v);
+    } catch (e) { st.going = 0; hide(); }
+  };
+  KU.bootState = function () { return { going: st.going, shown: !!(byId('ku-boot') && byId('ku-boot').style.display !== 'none') }; };
+  try {
+    st.t = global.setTimeout(function () { st.t = null; if (!st.going) { hide(); } }, 3000);
+    st.tMsg = global.setTimeout(function () { if (!st.going && st.t) { msg('じゅんび しているよ'); } }, 1000);
+    if (global.applicationCache && global.applicationCache.addEventListener) {
+      var ac = global.applicationCache;
+      var fallback = function () { if (st.going) { if (st.tGo) { global.clearTimeout(st.tGo); } jump(st.going); } };
+      ac.addEventListener('progress', function (ev) { if (st.going && ev && ev.total) { fill(ev.loaded / ev.total); } }, false);
+      ac.addEventListener('updateready', function () { if (!st.going) { return; } try { ac.swapCache(); } catch (e) { /* 2回目 */ } global.location.reload(); }, false);
+      ac.addEventListener('noupdate', fallback, false);
+      ac.addEventListener('cached', fallback, false);
+      ac.addEventListener('error', fallback, false);
+      ac.addEventListener('obsolete', fallback, false);
+    }
+  } catch (e) { hide(); }
+})(window);
