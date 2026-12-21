@@ -226,10 +226,10 @@ button.zcard.press{-webkit-box-shadow:0 1px 0 var(--ki-d); box-shadow:0 1px 0 va
 .ku-star.off{color:var(--line-d); text-shadow:none;}
 @-webkit-keyframes ku-star{0%{opacity:0; -webkit-transform:scale(0.2) rotate(-40deg);}100%{opacity:1; -webkit-transform:scale(1) rotate(0);}}
 @keyframes ku-star{0%{opacity:0; transform:scale(0.2) rotate(-40deg);}100%{opacity:1; transform:scale(1) rotate(0);}}
-/* ===== KUBOOT の おおい（D12）＝ひらいた ときに 古い 版の 画面を 見せない。紙と 同じ 色。8秒で 自分で 消える（台本が 動かなくても 遊べる）。入れかえ中（ku-boot-upd）だけ 消えずに 進みぐあいを 出す ===== */
+/* ===== KUBOOT の おおい（D12）＝ひらいた ときに 古い 版の 画面を 見せない。紙と 同じ 色。3秒で 自分で 消える（12/21 8秒→3秒）（台本が 動かなくても 遊べる）。入れかえ中（ku-boot-upd）だけ 消えずに 進みぐあいを 出す ===== */
 .ku-boot{position:fixed; left:0; top:0; right:0; bottom:0; z-index:2147483000; background-color:var(--ground); color:var(--ink-soft);
   display:-webkit-box; display:-webkit-flex; display:flex; -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column; -webkit-box-align:center; -webkit-align-items:center; align-items:center; -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center;
-  -webkit-animation:ku-boot-off 0s linear 8s 1 forwards; animation:ku-boot-off 0s linear 8s 1 forwards;}
+  -webkit-animation:ku-boot-off 0s linear 3s 1 forwards; animation:ku-boot-off 0s linear 3s 1 forwards;}
 .ku-boot.ku-boot-upd{-webkit-animation:none; animation:none; visibility:visible;}
 .ku-boot-msg{font-size:1.25rem; font-weight:bold; min-height:1.6em;}
 .ku-boot-bar{display:none; width:50%; height:18px; margin-top:16px; border-radius:9px; background:var(--line); overflow:hidden;}
@@ -2659,7 +2659,8 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = OKT; }
                         とちゅう なら 終わるのを 待って 同じ アドレスで 開きなおす（とちゅうで よそへ 移ると
                         しまいなおしが 止まり、次も 古い 版が 出る）。それ以外は ./?v=v へ 移る。
                         30秒 以内に 同じ v で 2回 目なら くりかえさずに 外す（key＝記録の 名前）。
-   この 台本は 読まれた ときに 自分で 始まる（3秒 決まらなければ 外す・CSS でも 8秒で 消える）。
+   この 台本は 読まれた ときに 自分で 始まる（1秒 決まらなければ 外す・しまう 一覧が 変わって いなければ すぐ 外す・
+   CSS でも 3秒で 消える。2026-12-21 3秒→1秒・「じゅんび しているよ」を やめた）。
    古い 書き方だけ（var と function）・全部 try で かこむ＝失敗しても 遊びは 止まらない。
    KIDUI を 使わない アプリ（おかえりクエスト・つよくなるオセロ）は この かたまりを そのまま 写す。 */
 (function (global) {
@@ -2701,14 +2702,16 @@ if (typeof module !== 'undefined' && module.exports) { module.exports = OKT; }
   };
   KU.bootState = function () { return { going: st.going, shown: !!(byId('ku-boot') && byId('ku-boot').style.display !== 'none') }; };
   try {
-    st.t = global.setTimeout(function () { st.t = null; if (!st.going) { hide(); } }, 3000);
-    st.tMsg = global.setTimeout(function () { if (!st.going && st.t) { msg('じゅんび しているよ'); } }, 1000);
+    /* 1秒で 決まらなければ 外す（前は 3秒＋1秒で「じゅんび しているよ」＝しげ 12/21「待ち時間が長い」）。
+       あとから 新しい 版と 分かれば、bootGo が もう一度 おおいを かけて「あたらしく なるよ」を 出す */
+    st.t = global.setTimeout(function () { st.t = null; if (!st.going) { hide(); } }, 1000);
     if (global.applicationCache && global.applicationCache.addEventListener) {
       var ac = global.applicationCache;
       var fallback = function () { if (st.going) { if (st.tGo) { global.clearTimeout(st.tGo); } jump(st.going); } };
       ac.addEventListener('progress', function (ev) { if (st.going && ev && ev.total) { fill(ev.loaded / ev.total); } }, false);
       ac.addEventListener('updateready', function () { if (!st.going) { return; } try { ac.swapCache(); } catch (e) { /* 2回目 */ } global.location.reload(); }, false);
-      ac.addEventListener('noupdate', fallback, false);
+      /* しまう 一覧が 変わって いない（noupdate）＝今の 版で よい。版の 問い合わせを 待たずに すぐ 外す */
+      ac.addEventListener('noupdate', function () { if (st.going) { fallback(); } else { hide(); } }, false);
       ac.addEventListener('cached', fallback, false);
       ac.addEventListener('error', fallback, false);
       ac.addEventListener('obsolete', fallback, false);
@@ -2734,7 +2737,7 @@ var OKUI = {};
 
   /* このファイルを直したら この数字を +1 する。version.txt にも同じ数字が書かれる
      （build_app.py が自動で書く）＝古いファイルを持っている端末が取り直せる。 */
-  OKUI.APP_VERSION = 11;
+  OKUI.APP_VERSION = 12;
 
   /* まけた わけの しらべ を、何ミリ秒ぶん まとめて 進めてから 息をつぐか。
      0 にすると かたまりは いちばん小さくなるが、60手ぶん 待ち時間が積み上がる。

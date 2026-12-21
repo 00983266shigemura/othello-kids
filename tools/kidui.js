@@ -160,7 +160,8 @@
                         とちゅう なら 終わるのを 待って 同じ アドレスで 開きなおす（とちゅうで よそへ 移ると
                         しまいなおしが 止まり、次も 古い 版が 出る）。それ以外は ./?v=v へ 移る。
                         30秒 以内に 同じ v で 2回 目なら くりかえさずに 外す（key＝記録の 名前）。
-   この 台本は 読まれた ときに 自分で 始まる（3秒 決まらなければ 外す・CSS でも 8秒で 消える）。
+   この 台本は 読まれた ときに 自分で 始まる（1秒 決まらなければ 外す・しまう 一覧が 変わって いなければ すぐ 外す・
+   CSS でも 3秒で 消える。2026-12-21 3秒→1秒・「じゅんび しているよ」を やめた）。
    古い 書き方だけ（var と function）・全部 try で かこむ＝失敗しても 遊びは 止まらない。
    KIDUI を 使わない アプリ（おかえりクエスト・つよくなるオセロ）は この かたまりを そのまま 写す。 */
 (function (global) {
@@ -202,14 +203,16 @@
   };
   KU.bootState = function () { return { going: st.going, shown: !!(byId('ku-boot') && byId('ku-boot').style.display !== 'none') }; };
   try {
-    st.t = global.setTimeout(function () { st.t = null; if (!st.going) { hide(); } }, 3000);
-    st.tMsg = global.setTimeout(function () { if (!st.going && st.t) { msg('じゅんび しているよ'); } }, 1000);
+    /* 1秒で 決まらなければ 外す（前は 3秒＋1秒で「じゅんび しているよ」＝しげ 12/21「待ち時間が長い」）。
+       あとから 新しい 版と 分かれば、bootGo が もう一度 おおいを かけて「あたらしく なるよ」を 出す */
+    st.t = global.setTimeout(function () { st.t = null; if (!st.going) { hide(); } }, 1000);
     if (global.applicationCache && global.applicationCache.addEventListener) {
       var ac = global.applicationCache;
       var fallback = function () { if (st.going) { if (st.tGo) { global.clearTimeout(st.tGo); } jump(st.going); } };
       ac.addEventListener('progress', function (ev) { if (st.going && ev && ev.total) { fill(ev.loaded / ev.total); } }, false);
       ac.addEventListener('updateready', function () { if (!st.going) { return; } try { ac.swapCache(); } catch (e) { /* 2回目 */ } global.location.reload(); }, false);
-      ac.addEventListener('noupdate', fallback, false);
+      /* しまう 一覧が 変わって いない（noupdate）＝今の 版で よい。版の 問い合わせを 待たずに すぐ 外す */
+      ac.addEventListener('noupdate', function () { if (st.going) { fallback(); } else { hide(); } }, false);
       ac.addEventListener('cached', fallback, false);
       ac.addEventListener('error', fallback, false);
       ac.addEventListener('obsolete', fallback, false);
