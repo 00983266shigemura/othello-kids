@@ -152,16 +152,16 @@
   global.KU = KU;
 })(window);
 
-/* ===== KUBOOT＝ひらいた ときに 古い 版の 画面を 見せない（2026-12-20・D12）=====
-   しくみ＝端末に しまった 古い 版が まず 出て、あとから 新しい 版へ 入れかわる。そこで 画面の 一番 上に
-   紙と 同じ 色の おおい（id="ku-boot"・body の 最初に 置く）を かけて おき、版を たしかめてから 外す。
+/* ===== KUBOOT＝新しい 版への 入れかえを 1回で すませる（2026-12-20・D12／12/21 KUBOOT 3）=====
+   しくみ＝端末は しまった 版を すぐ 出す（通信なしでも 開ける ため）。新しい 版が あるかは 問い合わせて はじめて 分かる。
+   12/20 は 毎回 おおいで 隠して 問い合わせを 待った（最長 3秒）。12/21 から ふだんは 隠さず すぐ 遊べる。
+   新しい 版と 分かった ときだけ 紙と 同じ 色の おおい（id="ku-boot"・body の 最初に 置く）を かけ、しまい終わりを 待つ。
      KU.bootOk()        版は 新しい（または 通信が ない）＝おおいを 外す
      KU.bootGo(v, key)  新しい 版 v が ある＝おおいの まま 入れかえる。しまう しくみ（appcache）が
                         とちゅう なら 終わるのを 待って 同じ アドレスで 開きなおす（とちゅうで よそへ 移ると
                         しまいなおしが 止まり、次も 古い 版が 出る）。それ以外は ./?v=v へ 移る。
                         30秒 以内に 同じ v で 2回 目なら くりかえさずに 外す（key＝記録の 名前）。
-   この 台本は 読まれた ときに 自分で 始まる（1秒 決まらなければ 外す・しまう 一覧が 変わって いなければ すぐ 外す・
-   CSS でも 3秒で 消える。2026-12-21 3秒→1秒・「じゅんび しているよ」を やめた）。
+   新しい 版の 日だけ、問い合わせの 答えが 来るまでの 一瞬は しまった 版が 見える（入れかえは その 1回だけ）。
    古い 書き方だけ（var と function）・全部 try で かこむ＝失敗しても 遊びは 止まらない。
    KIDUI を 使わない アプリ（おかえりクエスト・つよくなるオセロ）は この かたまりを そのまま 写す。 */
 (function (global) {
@@ -203,16 +203,14 @@
   };
   KU.bootState = function () { return { going: st.going, shown: !!(byId('ku-boot') && byId('ku-boot').style.display !== 'none') }; };
   try {
-    /* 1秒で 決まらなければ 外す（前は 3秒＋1秒で「じゅんび しているよ」＝しげ 12/21「待ち時間が長い」）。
-       あとから 新しい 版と 分かれば、bootGo が もう一度 おおいを かけて「あたらしく なるよ」を 出す */
-    st.t = global.setTimeout(function () { st.t = null; if (!st.going) { hide(); } }, 1000);
+    /* KUBOOT 3（12/21 しげ「待ち時間が長いことが問題」）＝ふだんの 起動では おおいを 出さない（CSS で はじめから 隠す）。
+       新しい 版と 分かった ときだけ bootGo が おおって「あたらしく なるよ」と 進みぐあいを 出し、しまい終わりを 待って 入れかえる */
     if (global.applicationCache && global.applicationCache.addEventListener) {
       var ac = global.applicationCache;
       var fallback = function () { if (st.going) { if (st.tGo) { global.clearTimeout(st.tGo); } jump(st.going); } };
       ac.addEventListener('progress', function (ev) { if (st.going && ev && ev.total) { fill(ev.loaded / ev.total); } }, false);
       ac.addEventListener('updateready', function () { if (!st.going) { return; } try { ac.swapCache(); } catch (e) { /* 2回目 */ } global.location.reload(); }, false);
-      /* しまう 一覧が 変わって いない（noupdate）＝今の 版で よい。版の 問い合わせを 待たずに すぐ 外す */
-      ac.addEventListener('noupdate', function () { if (st.going) { fallback(); } else { hide(); } }, false);
+      ac.addEventListener('noupdate', fallback, false);
       ac.addEventListener('cached', fallback, false);
       ac.addEventListener('error', fallback, false);
       ac.addEventListener('obsolete', fallback, false);

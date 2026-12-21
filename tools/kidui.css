@@ -210,11 +210,11 @@ button.zcard.press{-webkit-box-shadow:0 1px 0 var(--ki-d); box-shadow:0 1px 0 va
 .ku-star.off{color:var(--line-d); text-shadow:none;}
 @-webkit-keyframes ku-star{0%{opacity:0; -webkit-transform:scale(0.2) rotate(-40deg);}100%{opacity:1; -webkit-transform:scale(1) rotate(0);}}
 @keyframes ku-star{0%{opacity:0; transform:scale(0.2) rotate(-40deg);}100%{opacity:1; transform:scale(1) rotate(0);}}
-/* ===== KUBOOT の おおい（D12）＝ひらいた ときに 古い 版の 画面を 見せない。紙と 同じ 色。3秒で 自分で 消える（12/21 8秒→3秒）（台本が 動かなくても 遊べる）。入れかえ中（ku-boot-upd）だけ 消えずに 進みぐあいを 出す ===== */
+/* ===== KUBOOT の おおい（D12・12/21 KUBOOT 3）＝ふだんは 見えない（ひらいて すぐ 遊べる）。新しい 版への 入れかえ中（ku-boot-upd）だけ 紙と 同じ 色で おおい、進みぐあいを 出す ===== */
 .ku-boot{position:fixed; left:0; top:0; right:0; bottom:0; z-index:2147483000; background-color:var(--ground); color:var(--ink-soft);
   display:-webkit-box; display:-webkit-flex; display:flex; -webkit-box-orient:vertical; -webkit-flex-direction:column; flex-direction:column; -webkit-box-align:center; -webkit-align-items:center; align-items:center; -webkit-box-pack:center; -webkit-justify-content:center; justify-content:center;
-  -webkit-animation:ku-boot-off 0s linear 3s 1 forwards; animation:ku-boot-off 0s linear 3s 1 forwards;}
-.ku-boot.ku-boot-upd{-webkit-animation:none; animation:none; visibility:visible;}
+  visibility:hidden;}
+.ku-boot.ku-boot-upd{visibility:visible;}
 .ku-boot-msg{font-size:1.25rem; font-weight:bold; min-height:1.6em;}
 .ku-boot-bar{display:none; width:50%; height:18px; margin-top:16px; border-radius:9px; background:var(--line); overflow:hidden;}
 .ku-boot-upd .ku-boot-bar{display:block;}
