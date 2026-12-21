@@ -162,6 +162,8 @@
                         しまいなおしが 止まり、次も 古い 版が 出る）。それ以外は ./?v=v へ 移る。
                         30秒 以内に 同じ v で 2回 目なら くりかえさずに 外す（key＝記録の 名前）。
    新しい 版の 日だけ、問い合わせの 答えが 来るまでの 一瞬は しまった 版が 見える（入れかえは その 1回だけ）。
+   KUBOOT 4（12/21）＝取りなおし中は おおわない（裏で 取りなおし、今の 版で 遊ぶ・はじめの 画面で 入れかえ）。
+   おおうのは、取りなおしが 終わっている（4）か、しまう しくみが 動いていない ときの 短い 開きなおしだけ。
    古い 書き方だけ（var と function）・全部 try で かこむ＝失敗しても 遊びは 止まらない。
    KIDUI を 使わない アプリ（おかえりクエスト・つよくなるオセロ）は この かたまりを そのまま 写す。 */
 (function (global) {
@@ -194,10 +196,13 @@
       try { last = global.sessionStorage.getItem(key); } catch (e1) { last = null; }
       if (last) { part = String(last).split(':'); if (part[0] === String(v) && (now - parseInt(part[1], 10)) < 30000) { hide(); return; } }
       try { global.sessionStorage.setItem(key, v + ':' + now); } catch (e2) { /* 無くても 進む */ }
-      st.going = v; showUpd();
       s = acStatus();
+      /* KUBOOT 4（12/21 しげ「バックグラウンドで読み込みながら、今のバージョンで遊ぶようにできる？」）＝
+         しまう しくみが たしかめ中・取りなおし中（2・3）なら おおわずに 今の 版で 遊ばせる。取りなおしが 終わると
+         アプリの updateready → reloadIfIdle が はじめの 画面で 1回 入れかえる（遊んでいる とちゅうは 入れかえない） */
+      if (s === 2 || s === 3) { hide(); return; }
+      st.going = v; showUpd();
       if (s === 4) { try { global.applicationCache.swapCache(); } catch (e3) { /* つぎに */ } global.location.reload(); return; }
-      if (s === 2 || s === 3) { st.tGo = global.setTimeout(function () { jump(v); }, 120000); return; }
       jump(v);
     } catch (e) { st.going = 0; hide(); }
   };
