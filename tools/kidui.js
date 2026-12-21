@@ -208,7 +208,8 @@
     if (global.applicationCache && global.applicationCache.addEventListener) {
       var ac = global.applicationCache;
       var fallback = function () { if (st.going) { if (st.tGo) { global.clearTimeout(st.tGo); } jump(st.going); } };
-      ac.addEventListener('progress', function (ev) { if (st.going && ev && ev.total) { fill(ev.loaded / ev.total); } }, false);
+      /* 進みぐあいは 棒と 数で 出す（12/21 しげ「かなり時間がかかる」＝どこまで 進んだか 見える ように） */
+      ac.addEventListener('progress', function (ev) { if (st.going && ev && ev.total) { fill(ev.loaded / ev.total); msg('あたらしく なるよ ' + ev.loaded + '／' + ev.total); } }, false);
       ac.addEventListener('updateready', function () { if (!st.going) { return; } try { ac.swapCache(); } catch (e) { /* 2回目 */ } global.location.reload(); }, false);
       ac.addEventListener('noupdate', fallback, false);
       ac.addEventListener('cached', fallback, false);
